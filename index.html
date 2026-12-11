@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EARTHFORGE — Tapak Kosong Melor</title>
+<title>EARTHFORGE — Padang Rumput</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 :root{color-scheme:dark;--ink:#eff8ee;--muted:#b9c9b6;--panel:#17251feF;--line:#ffffff24;--lime:#c8ef9b}
@@ -22,8 +22,8 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 </head>
 <body>
 <div id="scene"></div>
-<div id="top"><div class="brand">EARTHFORGE<small>MELOR · TAPAK KOSONG</small></div><div class="status"><b>BUILD 008</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
-<section class="panel"><div class="eyebrow">TAPAK PEMBINAAN</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Tapak tanah dan rangkaian jalan berdasarkan imej rujukan. Penduduk bergerak secara autonomi. Tiada bangunan atau haiwan buat masa ini.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
+<div id="top"><div class="brand">EARTHFORGE<small>PADANG RUMPUT · DUNIA KOSONG</small></div><div class="status"><b>BUILD 008</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
+<section class="panel"><div class="eyebrow">DUNIA KOSONG</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Padang rumput kosong dengan penduduk yang bergerak secara autonomi. Tiada objek persekitaran lain.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
 <div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
 <script type="module">
@@ -69,65 +69,7 @@ function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);town.add(
 function field(x,z,w,d){const f=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),mat('#a6c978'));f.position.set(x,.005,z);f.receiveShadow=true;town.add(f);for(let i=0;i<Math.floor(w*2);i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.025,.02,d*.92),mat('#c7d98b'));line.position.set(x-w/2+(i+.5)*w/Math.floor(w*2),.035,z);town.add(line)}}
 function house(x,z,seed){const colors=['#e6d7b8','#e8e5d7','#d5e0cf','#d8c6aa','#f0dfc5'];const roofs=['#9c5947','#7b4d43','#536b62','#a87850'];const w=.8+(seed%4)*.13,d=.85+((seed*7)%4)*.12,h=1+(seed%3)*.18;const g=new THREE.Group();g.position.set(x,0,z);town.add(g);box(g,0,.03,0,w,.08,d,concrete,false);box(g,0,.11,0,w,h,d,mat(colors[seed%colors.length]));roof(g,0,h+.12,0,w*1.12,d*1.12,roofs[seed%roofs.length]);if(seed%3===0){const porch=box(g,0,.13,d*.6,w*.8,.12,.35,mat('#b6a78e'));porch.position.z=d*.58} }
 function smallShop(x,z,seed){const cols=['#e4d9c3','#f0e3cb','#cbd9ce','#e4d0b8'];const g=new THREE.Group();g.position.set(x,0,z);town.add(g);box(g,0,.02,0,1.15,.08,1.05,concrete,false);box(g,0,.1,0,1.1,1.3,1,mat(cols[seed%4]));roof(g,0,1.42,0,1.2,1.1,['#9d5949','#6c6655','#557267'][seed%3]);const aw=box(g,0,.8,.55,.95,.42,.05,mat(['#e9b45d','#76a9a0','#cf8065'][seed%3]),false);aw.position.z=.55;}
-/* Susun atur jalan mengikut imej satelit rujukan pengguna.
-   Koordinat imej dipetakan kepada petak dunia 80 x 31 unit. */
-const mapX=x=>-40+x/1685*80;
-const mapZ=y=>-15.5+y/655*31;
-function mappedRoad(points,width=.34){path(points.map(([x,y])=>[mapX(x),mapZ(y)]),width)}
-// Jalan utama utara-selatan di sebelah barat dan jalan penghubung di tengah/timur.
-mappedRoad([[55,-10],[75,90],[85,185],[95,280],[115,390],[140,500],[165,665]],1.05);
-mappedRoad([[375,-8],[390,90],[405,190],[425,300],[445,420],[465,540],[490,665]],.82);
-mappedRoad([[960,-10],[975,90],[985,185],[1000,275],[1025,370],[1040,470],[1060,665]],.78);
-mappedRoad([[1150,-5],[1130,95],[1120,180],[1110,270],[1135,360],[1180,445],[1220,550],[1270,665]],.42);
-// Rangkaian jalan kampung bercabang dan bersambung seperti corak dalam imej.
-[
- [[0,80],[100,75],[190,105],[275,95],[360,125],[455,145],[550,140],[650,160],[760,145],[850,165],[950,150],[1040,180]],
- [[0,205],[95,210],[170,230],[260,215],[350,245],[440,250],[520,235],[610,255],[700,245],[790,260],[900,245],[980,270]],
- [[0,330],[100,320],[185,345],[270,330],[360,350],[455,365],[540,345],[635,365],[730,350],[825,370],[930,355]],
- [[0,465],[100,450],[190,470],[280,455],[365,475],[450,490],[535,475],[620,490],[700,470],[780,490]],
- [[90,70],[130,145],[115,225],[160,300],[145,380],[195,450],[205,550]],
- [[220,0],[230,95],[215,175],[250,250],[240,330],[275,415],[265,510]],
- [[520,0],[510,90],[535,180],[520,265],[555,350],[545,430],[570,520],[560,655]],
- [[700,0],[685,85],[710,175],[690,260],[720,350],[700,445],[730,550]],
- [[820,0],[800,85],[825,170],[805,255],[830,350],[815,445]],
- [[1300,80],[1400,100],[1500,85],[1600,60],[1685,35]],
- [[1100,300],[1200,315],[1300,300],[1400,320],[1500,300],[1600,280],[1685,260]],
- [[1200,430],[1300,455],[1400,430],[1500,455],[1600,430],[1685,410]],
- [[300,570],[390,555],[480,570],[570,550],[660,570],[750,555]]
-].forEach((p,i)=>mappedRoad(p,i<4?.43:.27));
-// Lorong pendek yang masuk ke kelompok rumah.
-[
- [[110,100],[155,120],[185,165]],[[265,80],[290,130],[330,165]],[[560,155],[585,205],[630,225]],
- [[650,250],[675,300],[720,325]],[[760,180],[785,225],[830,245]],[[860,260],[890,300],[920,325]],
- [[180,360],[225,390],[250,430]],[[330,390],[355,430],[390,450]],[[470,300],[495,345],[520,390]],
- [[580,400],[610,445],[650,470]],[[740,390],[770,430],[810,455]],[[1200,170],[1250,205],[1300,230]],
- [[1300,240],[1340,280],[1400,290]],[[1420,330],[1470,360],[1530,365]]
-].forEach(p=>mappedRoad(p,.2));
-// Semua tapak bangunan dikosongkan. Tiada rumah, kedai atau struktur kekal.
-/* Dense low-rise neighbourhood fabric. */
-let seed=1;
-// Tapak kosong ditandakan sebagai lot tanah tanpa sebarang bangunan.
-const lotMat=mat('#91b77e'),lotEdge=mat('#b5c994');
-function emptyLot(x,z,w,d,angle=0){
- const g=new THREE.Group();g.position.set(x,.012,z);g.rotation.y=angle;town.add(g);
- const pad=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lotMat);pad.rotation.x=-Math.PI/2;pad.position.y=.006;pad.material=lotMat;g.add(pad);
- const border=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,.015,d)),new THREE.LineBasicMaterial({color:'#d0d8a9',transparent:true,opacity:.65}));
- border.position.y=.025;g.add(border);
-}
-for(let i=0;i<145;i++){
- const x=-38+((i*47)%1040)/1040*57;
- const z=-14+((i*83)%610)/610*28;
- const px=(x+40)/80*1685;
- if(px>1020&&(i%5)!==0)continue;
- if(px>1200&&i%4!==0)continue;
- emptyLot(x+Math.sin(i*12.9898)*.35,z+Math.cos(i*8.17)*.35,.9+(i%4)*.35,.8+(i%3)*.3,(i%5)*.08);
- seed++;
-}
-/* Paddy plots and village green at the edge of town. */
-field(24,-7,14,11);field(31,8,12,9);field(15,12,9,7);
-for(let i=0;i<105;i++){const x= i<78 ? -37+((i*31)%720)/720*35 : 8+((i*19)%300)/300*28;const z=-14+((i*53)%600)/600*28;if(x>12&&i%3!==0)continue;tree(x,z,.7+(i%4)*.12)}
-/* Drainage/irrigation channels along the paddy edges. */
-const drain=new THREE.Mesh(new THREE.BoxGeometry(1.0,.04,35),water);drain.position.set(-21,.02,0);town.add(drain);const drain2=new THREE.Mesh(new THREE.BoxGeometry(1.0,.04,34),water);drain2.position.set(21,.02,0);town.add(drain2);
+/* Dunia kosong sepenuhnya: hanya satu padang rumput rata. */
 /* Penduduk Melor: watak 3D ringkas dengan pakaian harian tempatan. */
 const residents=[];
 const skinTones=['#9a674c','#b77e5b','#d09a72','#80543f'];
@@ -167,12 +109,8 @@ function makeResident(name,gender,x,z,shirtIndex,skinIndex,scale=1){
 
 /* Autonomi asas: penduduk memilih destinasi, berjalan di rangkaian laluan pekan,
    berehat, dan berhenti berbual apabila terserempak. */
-const navNodes=[
- [75,90],[230,95],[390,90],[520,90],[685,85],[800,85],[975,90],[1130,95],
- [95,210],[230,175],[405,190],[535,180],[710,175],[825,170],[985,185],[1120,180],
- [100,320],[250,330],[425,300],[555,350],[720,350],[830,350],[1000,275],[1135,360],
- [140,500],[275,510],[465,540],[570,520],[730,550],[815,445],[1040,470],[1220,550]
-].map(([x,z])=>new THREE.Vector3(mapX(x),.02,mapZ(z)));
+const navNodes=[];
+for(let z=-38;z<=38;z+=9)for(let x=-42;x<=42;x+=10)navNodes.push(new THREE.Vector3(x,.02,z));
 const residentPlaces=[
  {name:'deretan kedai',node:8},{name:'pasar',node:9},{name:'kawasan sekolah',node:21},
  {name:'jalan kampung',node:13},{name:'simpang pekan',node:6},{name:'kawasan sawah',node:3},
@@ -230,8 +168,7 @@ function updateResidentAI(dt,t){
   p.userData.rightArm.rotation.z=-Math.sin(t*3+p.userData.phase)*.13;
  }
 }
-/* Street lamps and simple roadside details. */
-for(let z=-15;z<=15;z+=5){for(const x of [-2.2,2.2]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,2.4,6),mat('#626d60'));pole.position.set(x,1.2,z);town.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.07),mat('#626d60'));arm.position.set(x+.2,2.28,z);town.add(arm);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),mat('#f7e6a7'));lamp.position.set(x+.42,2.25,z);town.add(lamp)}}
+/* Tiada objek persekitaran: tiada jalan, pokok, sungai, bangunan atau hiasan. */
 const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(pickables,false);if(hits.length){const g=hits[0].object.userData.parentBuilding;document.getElementById('detail').innerHTML='<b>'+g.userData.name+'</b><br>'+g.userData.desc;}});
 document.getElementById('home').onclick=()=>{camera.position.set(24,27,31);controls.target.set(0,0,0);controls.update()};
 let showLabels=true;document.getElementById('labels').onclick=e=>{showLabels=!showLabels;labelSprites.forEach(s=>s.visible=showLabels);e.target.textContent='Label: '+(showLabels?'ON':'OFF')};
