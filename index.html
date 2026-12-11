@@ -22,7 +22,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 </head>
 <body>
 <div id="scene"></div>
-<div id="top"><div class="brand">EARTHFORGE<small>PADANG RUMPUT · DUNIA KOSONG</small></div><div class="status"><b>BUILD 018</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
+<div id="top"><div class="brand">EARTHFORGE<small>PADANG RUMPUT · DUNIA KOSONG</small></div><div class="status"><b>BUILD 019</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
 <section class="panel"><div class="eyebrow">DUNIA KOSONG</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Padang rumput, sungai dan pokok. Penduduk mengumpul kayu dan makanan, selain mengurus keperluan lapar, tenaga dan sosial.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
 <div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
@@ -160,14 +160,12 @@ function updateResidentAI(dt,t){
   if(d.insideHouse){
    d.homeTimer-=dt;
    if(d.homeTimer<=0){
-    const h=d.insideHouse;p.position.set(h.x,h.y||0,h.z+2.1);d.insideHouse=null;d.state='idle';d.pause=2;
+    const h=d.insideHouse;p.position.set(h.x,0,h.z+2.35);h.occupied=false;d.insideHouse=null;d.goalHome=null;d.goal=null;d.state='idle';d.pause=3;d.homeVisitCooldown=45;
    }
   }else if(!d.homeVisitCooldown||d.homeVisitCooldown<=0){
    const home=constructionSites.find(s=>s.progress>=.98&&!s.occupied);
-   if(home&&Math.random()<.0015){
-    const dx=home.x-p.position.x,dz=home.z+2-p.position.z,dist=Math.hypot(dx,dz);
-    if(dist<1.2){d.insideHouse=home;d.homeTimer=5+Math.random()*8;d.state='inside';home.occupied=true;d.homeVisitCooldown=25;}
-    else{d.goal=new THREE.Vector3(home.x,.02,home.z+2);d.state='walk';d.goalHome=home;}
+   if(home&&Math.random()<.0025&&d.state!=='building'&&!d.goalHome){
+    d.goalHome=home;d.homeStage='approach';d.goal=new THREE.Vector3(home.x,.02,home.z+2.05);d.state='walk';d.homeVisitCooldown=60;
    }
   }else d.homeVisitCooldown-=dt;
  }
@@ -209,10 +207,18 @@ function updateResidentAI(dt,t){
    d.tagCtx.font='bold 48px system-ui';d.tagCtx.textAlign='center';d.tagCtx.textBaseline='middle';d.tagCtx.fillStyle='#f4f4d5';d.tagCtx.fillText('💤',128,48);d.tagTex.needsUpdate=true;
    d.state='idle';d.goal=null;continue;
   }
+  if(d.state==='inside')continue;
   if(d.state==='walk'&&d.goal){
    const dx=d.goal.x-p.position.x,dz=d.goal.z-p.position.z,dist=Math.hypot(dx,dz);
    if(dist<.55){
-    d.state='idle';d.pause=2+Math.random()*5;d.legs.forEach(l=>l.rotation.x=0);
+    d.legs.forEach(l=>l.rotation.x=0);
+    if(d.goalHome&&d.homeStage==='approach'){
+     d.homeStage='doorway';d.goal=new THREE.Vector3(d.goalHome.x,.02,d.goalHome.z+.65);d.state='walk';continue;
+    }
+    if(d.goalHome&&d.homeStage==='doorway'){
+     const home=d.goalHome;d.insideHouse=home;d.homeTimer=7+Math.random()*7;home.occupied=true;d.goal=null;d.goalHome=null;d.homeStage='';d.state='inside';d.needAction='';d.activityTag.visible=false;continue;
+    }
+    d.state='idle';d.pause=2+Math.random()*5;
     if(d.goalResource&&d.resourceTarget){d.needAction=d.goalResource==='wood'?'kutip_kayu':'kutip_makanan';d.needTimer=3.5;d.activityTag.visible=true;d.goalResource='';}
     else d.goal=null;
     continue;
@@ -225,7 +231,7 @@ function updateResidentAI(dt,t){
     if(site.progress<.98)continue;
     const rx=nx-site.x,rz=nz-site.z;
     if(Math.abs(rx)<1.95&&Math.abs(rz)<1.7){
-     const atDoor=Math.abs(rx)<.52&&rz>1.25&&rz<2.25;
+     const atDoor=Math.abs(rx)<.62&&rz>.2&&rz<2.35;
      if(!atDoor&&!d.insideHouse)blocked=true;
     }
    }
