@@ -22,7 +22,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 </head>
 <body>
 <div id="scene"></div>
-<div id="top"><div class="brand">EARTHFORGE<small>PADANG RUMPUT · DUNIA KOSONG</small></div><div class="status"><b>BUILD 019</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
+<div id="top"><div class="brand">EARTHFORGE<small>PADANG RUMPUT · DUNIA KOSONG</small></div><div class="status"><b>BUILD 020</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
 <section class="panel"><div class="eyebrow">DUNIA KOSONG</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Padang rumput, sungai dan pokok. Penduduk mengumpul kayu dan makanan, selain mengurus keperluan lapar, tenaga dan sosial.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
 <div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
@@ -151,6 +151,49 @@ residents.forEach((p,i)=>{
   activityTag.position.set(0,2.65,0);activityTag.scale.set(1.0,.38,1);activityTag.visible=false;p.add(activityTag);
   d.activityTag=activityTag;d.tagCtx=tagCtx;d.tagTex=tagTex;
 });
+
+/* Perancang laluan A*: watak mencari laluan alternatif, bukan terus melanggar halangan. */
+function routeBlocked(x,z,d){
+ for(const o of natureObstacles) if(Math.hypot(x-o.x,z-o.z)<o.r+.38)return true;
+ for(const h of constructionSites){
+  if(h.progress<.98)continue;
+  const rx=x-h.x,rz=z-h.z;
+  const doorway=d.goalHome===h&&Math.abs(rx)<.58&&rz>.15&&rz<2.05;
+  if(Math.abs(rx)<2.05&&Math.abs(rz)<1.82&&!doorway)return true;
+ }
+ // Sungai: sampel sepanjang lengkung untuk mengelakkan penduduk merentas air.
+ for(let i=0;i<=55;i++){const q=riverCurve.getPoint(i/55);if(Math.hypot(x-q.x,z-q.z)<1.62)return true;}
+ return false;
+}
+function planRoute(start,goal,d){
+ const step=1.25, key=(x,z)=>x+','+z;
+ const sx=Math.round(start.x/step),sz=Math.round(start.z/step),gx=Math.round(goal.x/step),gz=Math.round(goal.z/step);
+ const open=[{x:sx,z:sz,g:0,f:Math.hypot(gx-sx,gz-sz)}],came=new Map(),cost=new Map([[key(sx,sz),0]]),closed=new Set();
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ let found=false,iterations=0;
+ while(open.length&&iterations++<6500){
+  open.sort((a,b)=>a.f-b.f);const cur=open.shift(),ck=key(cur.x,cur.z);
+  if(closed.has(ck))continue;closed.add(ck);
+  if(Math.hypot(cur.x-gx,cur.z-gz)<=1.1){found=true;var end=ck;break;}
+  for(const [dx,dz] of dirs){
+   const nx=cur.x+dx,nz=cur.z+dz,nk=key(nx,nz);
+   if(Math.abs(nx*step)>52||Math.abs(nz*step)>52||closed.has(nk))continue;
+   if(routeBlocked(nx*step,nz*step,d))continue;
+   const ng=cur.g+(dx&&dz?1.414:1);
+   if(ng<(cost.get(nk)??Infinity)){cost.set(nk,ng);came.set(nk,ck);open.push({x:nx,z:nz,g:ng,f:ng+Math.hypot(gx-nx,gz-nz)});}
+  }
+ }
+ if(!found)return [goal.clone()];
+ const path=[];let k=end;
+ while(k&&k!==key(sx,sz)){const [x,z]=k.split(',').map(Number);path.push(new THREE.Vector3(x*step,.02,z*step));k=came.get(k);}
+ path.reverse();path.push(goal.clone());
+ // Kurangkan titik yang hampir segaris supaya pergerakan lebih lancar.
+ const smooth=[];for(let i=0;i<path.length;i++){if(i===path.length-1||i===0){smooth.push(path[i]);continue;}const a=smooth[smooth.length-1],b=path[i],q=path[i+1];const cross=(b.x-a.x)*(q.z-b.z)-(b.z-a.z)*(q.x-b.x);if(Math.abs(cross)>.12)smooth.push(b);}
+ if(path.length)smooth.push(path[path.length-1]);return smooth;
+}
+function setResidentGoal(p,goal){
+ const d=p.userData;d.goal=goal.clone();d.route=planRoute(p.position,d.goal,d);d.routeGoal=d.goal.clone();d.state='walk';
+}
 function updateResidentAI(dt,t){
  for(const resource of treeResources){if(!resource.ready){resource.regrow-=dt;if(resource.regrow<=0){resource.ready=true;resource.visual.visible=true;}}}
  for(const resource of berryResources){if(!resource.ready){resource.regrow-=dt;if(resource.regrow<=0){resource.ready=true;resource.visual.forEach(v=>v.visible=true);}}}
@@ -209,8 +252,12 @@ function updateResidentAI(dt,t){
   }
   if(d.state==='inside')continue;
   if(d.state==='walk'&&d.goal){
-   const dx=d.goal.x-p.position.x,dz=d.goal.z-p.position.z,dist=Math.hypot(dx,dz);
-   if(dist<.55){
+   if(!d.routeGoal||d.routeGoal.distanceToSquared(d.goal)>.04){d.route=planRoute(p.position,d.goal,d);d.routeGoal=d.goal.clone();}
+   if(!d.route||!d.route.length)d.route=[d.goal.clone()];
+   let waypoint=d.route[0]||d.goal;
+   let dx=waypoint.x-p.position.x,dz=waypoint.z-p.position.z,dist=Math.hypot(dx,dz);
+   if(dist<.48&&d.route.length>1){d.route.shift();waypoint=d.route[0];dx=waypoint.x-p.position.x;dz=waypoint.z-p.position.z;dist=Math.hypot(dx,dz);}
+   if(d.goal.distanceTo(p.position)<.55){
     d.legs.forEach(l=>l.rotation.x=0);
     if(d.goalHome&&d.homeStage==='approach'){
      d.homeStage='doorway';d.goal=new THREE.Vector3(d.goalHome.x,.02,d.goalHome.z+.65);d.state='walk';continue;
@@ -238,7 +285,11 @@ function updateResidentAI(dt,t){
    // Pokok dan tebing sungai menjadi halangan fizikal.
    for(const obj of natureObstacles){if(Math.hypot(nx-obj.x,nz-obj.z)<obj.r)blocked=true;}
    if(!blocked){p.position.x=nx;p.position.z=nz;}
-   else{d.state='idle';d.goal=null;d.pause=.8+Math.random()*1.5;}
+   else{
+    // Jika keadaan dunia berubah selepas laluan dirancang, bina laluan baharu dahulu.
+    d.route=planRoute(p.position,d.goal,d);d.routeGoal=d.goal.clone();
+    if(!d.route.length||d.route.length===1&&d.route[0].distanceTo(p.position)<.2){d.state='idle';d.goal=null;d.pause=.8+Math.random()*1.5;}
+   }
    p.rotation.y=Math.atan2(dx,dz);
    const stride=Math.sin(t*8+d.phase);d.legs[0].rotation.x=stride*.48;d.legs[1].rotation.x=-stride*.48;
    d.leftArm.rotation.x=-stride*.28;d.rightArm.rotation.x=stride*.28;
