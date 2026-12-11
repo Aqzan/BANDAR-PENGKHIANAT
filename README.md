@@ -19,7 +19,8 @@ This build replaces the previous globe/terrain prototype with a direct 3D town s
   - Iman Square Melor
   - Shell, Petron and BSN
 - Free orbit camera, zoom, click-to-inspect building names, label toggle and panel toggle.
-- Ten simple stylized residents (men and women) with different clothing and skin-tone variations; subtle idle/walking motion.
+- Ten stylized residents (men and women) with different clothing and skin-tone variations.
+- Basic autonomous behaviour: residents independently choose destinations around the town, walk, pause, and occasionally stop to socialize when nearby.
 - No animals, vehicles, accounts, multiplayer or server systems.
 
 ### Important accuracy note
