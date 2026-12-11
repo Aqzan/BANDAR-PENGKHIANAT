@@ -70,7 +70,7 @@ function notify(msg){const n=document.querySelector('#notice');n.textContent=msg
 function setText(which){const picker=document.querySelector('#countryPicker');document.querySelector('#modeLabel').textContent=which==='globe'?'PILIH DUNIA':which==='select'?'PILIH NEGARA':'DALAM PERMAINAN';document.querySelector('#eyebrow').textContent=which==='globe'?'EARTHFORGE':'ASIA TENGGARA';document.querySelector('#heading').textContent=which==='globe'?'Dunia menanti penciptanya.':which==='select'?'Di mana kamu mahu bermula?':selectedCountry==='Asia Tenggara'?'Asia Tenggara':selectedCountry;document.querySelector('#description').textContent=which==='globe'?'Pilih Asia Tenggara atau negara pilihan untuk memulakan dunia baharu.':which==='select'?'Pilih satu negara. Kamu akan terus dibawa ke kawasan tersebut.':selectedCountry+' dipilih. Dunia masih kosong — kamu yang menentukan apa yang akan dicipta.';document.querySelector('#enterRegion').style.display=which==='globe'?'inline-block':'none';document.querySelector('#back').style.display=which==='globe'?'none':'inline-block';picker.style.display=which==='select'?'block':'none';document.querySelector('#gameHint').style.display=which==='surface'?'block':which==='select'?'none':'block';}
 
 // Terrarium DEM tiles: zoom 4, 3 columns x 4 rows. Regional envelope is approximately
-// 90E–157.5E and 31.95N–21.94S. 128px per tile keeps this balanced for browser GPUs.
+// selected 3 × 3 local tile area. Each tile is downsampled to 128 × 128 samples for browser performance.
 const TILE_COLS=3,TILE_ROWS=3,TILE_PIXELS=128,LOCAL_MAP_SIZE=5.5;
 function tileFor(lat,lon,zoom){const n=2**zoom,latRad=THREE.MathUtils.degToRad(lat),xf=(lon+180)/360*n,yf=(1-Math.asinh(Math.tan(latRad))/Math.PI)/2*n;return {x:Math.floor(xf),y:Math.floor(yf),fx:xf-Math.floor(xf),fy:yf-Math.floor(yf)};}
 function tileImage(x,y,zoom=10){
@@ -101,7 +101,7 @@ async function makeSurface(place){
   const tiles=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,i)=>tileImage(originX+i%TILE_COLS,originY+Math.floor(i/TILE_COLS),zoom)));
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  for(const t of tiles)ctx.drawImage(t.img,(t.x-TILE_X0)*TILE_PIXELS,(t.y-TILE_Y0)*TILE_PIXELS,TILE_PIXELS,TILE_PIXELS);
+  for(const t of tiles)ctx.drawImage(t.img,(t.x-originX)*TILE_PIXELS,(t.y-originY)*TILE_PIXELS,TILE_PIXELS,TILE_PIXELS);
   const pixels=ctx.getImageData(0,0,width,height).data;
   const positions=new Float32Array(width*height*3),colors=new Float32Array(width*height*3);
   const indices=new Uint32Array((width-1)*(height-1)*6);
