@@ -24,7 +24,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff24;border-radius:10px
 <body>
 <div id="scene"></div>
 <div id="loading"><div class="loader"><div class="orb"></div>MEMUATKAN BUMI 3D</div></div>
-<div id="top"><div class="brand">EARTHFORGE<small>3D GOD SIMULATOR · BUILD 004</small></div><div class="status"><b id="modeLabel">GLOBE VIEW</b><br>ASIA TENGGARA · DUNIA KOSONG</div></div>
+<div id="top"><div class="brand">EARTHFORGE<small>3D GOD SIMULATOR · BUILD 005</small></div><div class="status"><b id="modeLabel">GLOBE VIEW</b><br>ASIA TENGGARA · DUNIA KOSONG</div></div>
 <section class="panel">
 <div class="eyebrow" id="eyebrow">EARTH FOUNDATION</div>
 <h1 id="heading">Bumi menanti penciptanya.</h1>
@@ -40,7 +40,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff24;border-radius:10px
 </div>
 <p id="gameHint" style="font-size:10px;color:#8ea5b0;margin:13px 0 0">Kawalan kamera: seret tetikus untuk putar · roda tetikus untuk zum.</p>
 </section>
-<div id="bottom"><div class="bottom"><b>STATUS DUNIA:</b> Kosong daripada kehidupan. Geografi dipaparkan sebagai asas dunia; simulasi makhluk belum diaktifkan.</div><div class="bottom">TERRAIN: TERRARIUM ELEVATION TILES</div></div>
+<div id="bottom"><div class="bottom"><b>STATUS DUNIA:</b> Kosong daripada kehidupan. Geografi dipaparkan sebagai asas dunia; simulasi makhluk belum diaktifkan.</div><div class="bottom">KELANTAN START AREA · LOCAL TERRAIN</div></div>
 <div id="notice"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -52,7 +52,7 @@ const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,2000);came
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xb9dcff,0x17232d,1.55));
 const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-4,3,5);scene.add(sun);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=1.8;controls.maxDistance=12;controls.enablePan=false;
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;controls.zoomSpeed=2.6;controls.rotateSpeed=.8;controls.panSpeed=1.15;controls.enablePan=true;controls.screenSpacePanning=true;controls.minDistance=.25;controls.maxDistance=12;controls.minPolarAngle=.12;controls.maxPolarAngle=1.48;
 const globeGroup=new THREE.Group();scene.add(globeGroup);
 const loader=new THREE.TextureLoader();loader.crossOrigin='anonymous';
 const earthTexture=loader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg',()=>{},undefined,()=>notify('Tekstur Bumi tidak dapat dimuat. Globe asas masih tersedia.'));
@@ -71,13 +71,14 @@ function setText(which){const picker=document.querySelector('#countryPicker');do
 
 // Terrarium DEM tiles: zoom 4, 3 columns x 4 rows. Regional envelope is approximately
 // 90E–157.5E and 31.95N–21.94S. 128px per tile keeps this balanced for browser GPUs.
-const TERRAIN_ZOOM=4, TILE_X0=12, TILE_Y0=6, TILE_COLS=3, TILE_ROWS=4, TILE_PIXELS=128;
-function tileImage(x,y){
+const TILE_COLS=3,TILE_ROWS=3,TILE_PIXELS=128,LOCAL_MAP_SIZE=5.5;
+function tileFor(lat,lon,zoom){const n=2**zoom,latRad=THREE.MathUtils.degToRad(lat),xf=(lon+180)/360*n,yf=(1-Math.asinh(Math.tan(latRad))/Math.PI)/2*n;return {x:Math.floor(xf),y:Math.floor(yf),fx:xf-Math.floor(xf),fy:yf-Math.floor(yf)};}
+function tileImage(x,y,zoom=10){
  return new Promise((resolve,reject)=>{
   const img=new Image();img.crossOrigin='anonymous';
   img.onload=()=>resolve({x,y,img});
   img.onerror=()=>reject(new Error('Tile elevation gagal dimuat: '+x+'/'+y));
-  img.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+TERRAIN_ZOOM+'/'+x+'/'+y+'.png';
+  img.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+zoom+'/'+x+'/'+y+'.png';
  });
 }
 function elevationFromRGB(r,g,b){return (r*256+g+b/256)-32768;}
@@ -90,16 +91,14 @@ function terrainColor(e){
  if(e<3500)return [0.61,0.60,0.55];
  return [0.82,0.83,0.79];
 }
-async function makeSurface(){
- const width=TILE_COLS*TILE_PIXELS,height=TILE_ROWS*TILE_PIXELS;
+async function makeSurface(place){
+ const width=TILE_COLS*TILE_PIXELS,height=TILE_ROWS*TILE_PIXELS,zoom=10,center=tileFor(place.lat,place.lon,zoom);
+ const originX=center.x-1,originY=center.y-1,centerPixelX=TILE_PIXELS+center.fx*TILE_PIXELS,centerPixelY=TILE_PIXELS+center.fy*TILE_PIXELS;
  surface=new THREE.Group();scene.add(surface);
- const ocean=new THREE.Mesh(new THREE.PlaneGeometry(5.5,4.32),new THREE.MeshStandardMaterial({color:0x123c55,roughness:.32,metalness:.08}));
- ocean.rotation.x=-Math.PI/2;ocean.position.y=-.035;surface.add(ocean);
- const status=document.querySelector('#description');
- status.textContent='Memuatkan 12 jubin elevasi Asia Tenggara. Ini mungkin mengambil sedikit masa bergantung pada sambungan internet.';
- document.querySelector('#modeLabel').textContent='MEMUATKAN TERRAIN';
+ const ocean=new THREE.Mesh(new THREE.PlaneGeometry(LOCAL_MAP_SIZE,LOCAL_MAP_SIZE),new THREE.MeshStandardMaterial({color:0x17445b,roughness:.5,metalness:0}));ocean.rotation.x=-Math.PI/2;ocean.position.y=-.012;surface.add(ocean);
+ const status=document.querySelector('#description');status.textContent='Memuatkan terrain setempat sekitar '+place.name+'.';document.querySelector('#modeLabel').textContent='MEMUATKAN KAWASAN';
  try{
-  const tiles=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,i)=>tileImage(TILE_X0+i%TILE_COLS,TILE_Y0+Math.floor(i/TILE_COLS))));
+  const tiles=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,i)=>tileImage(originX+i%TILE_COLS,originY+Math.floor(i/TILE_COLS),zoom)));
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   for(const t of tiles)ctx.drawImage(t.img,(t.x-TILE_X0)*TILE_PIXELS,(t.y-TILE_Y0)*TILE_PIXELS,TILE_PIXELS,TILE_PIXELS);
@@ -110,9 +109,9 @@ async function makeSurface(){
    for(let x=0;x<width;x++){
     const p=(y*width+x),q=p*4;
     const elev=Math.max(0,elevationFromRGB(pixels[q],pixels[q+1],pixels[q+2]));
-    positions[p*3]=-2.75+(x/(width-1))*5.5;
-    positions[p*3+1]=elev*.00017;
-    positions[p*3+2]=-2.16+(y/(height-1))*4.32;
+    positions[p*3]=((x-centerPixelX)/(width-1))*LOCAL_MAP_SIZE;
+    positions[p*3+1]=Math.min(elev,4500)*.000075;
+    positions[p*3+2]=((centerPixelY-y)/(height-1))*LOCAL_MAP_SIZE;
     const c=terrainColor(elev);colors[p*3]=c[0];colors[p*3+1]=c[1];colors[p*3+2]=c[2];
    }
   }
@@ -128,12 +127,12 @@ async function makeSurface(){
   geo.setIndex(new THREE.BufferAttribute(indices,1));geo.computeVertexNormals();geo.computeBoundingSphere();
   const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0}));
   terrain.position.y=0;terrain.castShadow=true;terrain.receiveShadow=true;surface.add(terrain);
-  const edges=new THREE.EdgesGeometry(new THREE.PlaneGeometry(5.5,4.32));
+  const edges=new THREE.EdgesGeometry(new THREE.PlaneGeometry(LOCAL_MAP_SIZE,LOCAL_MAP_SIZE));
   const border=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x9ce4c4,transparent:true,opacity:.22}));
   border.rotation.x=-Math.PI/2;border.position.y=.006;surface.add(border);
-  status.textContent='Kawasan permainan dimuatkan. Gerakkan kamera untuk meneroka peta. Pilihan negara pada versi ini memusatkan kamera pada lokasi negara; sempadan negara terperinci akan ditambah kemudian.';
+  status.textContent='Kawasan udara sekitar '+place.name+' dimuatkan. Zum masuk untuk melihat lebih dekat dan seret tetikus untuk menggerakkan kamera. Ini ialah kawasan permulaan setempat, bukan keseluruhan negara.';
   document.querySelector('#modeLabel').textContent='SURFACE VIEW · 3D';
-  notify('Terrain 3D dimuatkan: '+width+' × '+height+' sampel elevasi.');
+  notify('Kawasan '+place.name+' dimuatkan · terrain setempat.');
  }catch(err){
   status.textContent='Data elevasi tidak dapat dimuatkan. Semak sambungan internet atau sekatan CORS pada sumber jubin. Terrain belum tersedia.';
   document.querySelector('#modeLabel').textContent='TERRAIN ERROR';
@@ -141,14 +140,13 @@ async function makeSurface(){
   console.error(err);
  }
 }
-const countries=[{name:'Malaysia',lat:4.2,lon:102.2},{name:'Thailand',lat:15.2,lon:101},{name:'Indonesia',lat:-2.2,lon:118.5},{name:'Singapura',lat:1.35,lon:103.8},{name:'Brunei',lat:4.6,lon:114.7},{name:'Filipina',lat:12.5,lon:122},{name:'Vietnam',lat:16.2,lon:107.5},{name:'Laos',lat:19.5,lon:103.5},{name:'Kemboja',lat:12.6,lon:104.9},{name:'Myanmar',lat:19,lon:96.5},{name:'Timor-Leste',lat:-8.8,lon:126}];
+const countries=[{name:'Malaysia · Kelantan',country:'Malaysia',lat:5.3,lon:102.0},{name:'Thailand',country:'Thailand',lat:15.2,lon:101},{name:'Indonesia',country:'Indonesia',lat:-2.2,lon:118.5},{name:'Singapura',country:'Singapura',lat:1.35,lon:103.8},{name:'Brunei',country:'Brunei',lat:4.6,lon:114.7},{name:'Filipina',country:'Filipina',lat:12.5,lon:122},{name:'Vietnam',country:'Vietnam',lat:16.2,lon:107.5},{name:'Laos',country:'Laos',lat:19.5,lon:103.5},{name:'Kemboja',country:'Kemboja',lat:12.6,lon:104.9},{name:'Myanmar',country:'Myanmar',lat:19,lon:96.5},{name:'Timor-Leste',country:'Timor-Leste',lat:-8.8,lon:126}];
 const grid=document.querySelector('#countryGrid');
 function showCountryPicker(){mode='select';globeGroup.visible=true;setText('select');grid.innerHTML='';const all=document.createElement('button');all.className='wide primary';all.textContent='SELURUH ASIA TENGGARA';all.addEventListener('click',()=>startGame({name:'Asia Tenggara',lat:7,lon:118}));grid.appendChild(all);countries.forEach(c=>{const b=document.createElement('button');b.textContent=c.name;b.addEventListener('click',()=>startGame(c));grid.appendChild(b);});}
-function mapPosition(lat,lon){return {x:-2.75+((lon-90)/67.5)*5.5,z:-2.16+((31.95-lat)/53.89)*4.32};}
-function startGame(place){selectedCountry=place.name;mode='surface';globeGroup.visible=false;setText('surface');if(!surface)makeSurface();const p=mapPosition(place.lat,place.lon);controls.target.set(p.x,0,p.z);camera.position.set(p.x,3.2,p.z+4.2);camera.lookAt(p.x,0,p.z);controls.minDistance=.75;controls.maxDistance=9;controls.maxPolarAngle=Math.PI*.48;controls.update();notify('Memasuki '+place.name+'.');}
+function startGame(place){selectedCountry=place.country||place.name;mode='surface';globeGroup.visible=false;setText('surface');if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});surface=null;}const zoom=10;const center=tileFor(place.lat,place.lon,zoom);const px=(center.fx-.5)*LOCAL_MAP_SIZE, pz=(.5-center.fy)*LOCAL_MAP_SIZE;controls.target.set(0,0,0);controls.minDistance=.22;controls.maxDistance=6.5;controls.minPolarAngle=.12;controls.maxPolarAngle=1.48;camera.position.set(0,3.4,0.85);camera.lookAt(0,0,0);controls.zoomSpeed=2.6;controls.update();makeSurface(place);notify('Terbang ke ruang udara '+selectedCountry+'.');}
 function backGlobe(){if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});surface=null;}mode='globe';selectedCountry=null;globeGroup.visible=true;camera.position.set(0,0,5.8);controls.target.set(0,0,0);controls.minDistance=1.8;controls.maxDistance=12;controls.maxPolarAngle=Math.PI;setText('globe');}
 document.querySelector('#enterRegion').addEventListener('click',showCountryPicker);document.querySelector('#back').addEventListener('click',backGlobe);
-document.querySelector('#resetView').addEventListener('click',()=>{if(mode==='globe'||mode==='select'){camera.position.set(0,0,5.8);controls.target.set(0,0,0);}else{const t=controls.target;camera.position.set(t.x,3.2,t.z+4.2);}controls.update();});
+document.querySelector('#resetView').addEventListener('click',()=>{if(mode==='globe'||mode==='select'){camera.position.set(0,0,5.8);controls.target.set(0,0,0);}else{controls.target.set(0,0,0);camera.position.set(0,3.4,.85);camera.lookAt(0,0,0);}controls.update();});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 renderer.domElement.addEventListener('dblclick',e=>{if(mode!=='globe')return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);if(raycaster.intersectObject(earth).length)showCountryPicker();});
 function animate(){requestAnimationFrame(animate);if(mode==='globe'&&!controls.enabled)globeGroup.rotation.y+=.0003;controls.update();renderer.render(scene,camera);}
