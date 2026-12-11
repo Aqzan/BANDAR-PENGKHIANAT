@@ -1,19 +1,21 @@
-# EARTHFORGE — Grassland Sandbox
+# EARTHFORGE — Autonomous Settlement Sandbox
 
-## Build 013 — Plain Grass Field
+## Build 014 — Residents Build Their Own Town
 
-The world is intentionally stripped down to a single flat grassy field with autonomous people.
+The world starts as a completely empty, flat grass field. Residents autonomously begin constructing a small settlement over time.
 
 ### Included
-- One large, flat green grass plane.
+- Plain flat grass field at the start.
 - Ten stylized male and female residents.
-- Residents independently choose destinations across the open field, walk, pause and occasionally socialize.
-- Free orbit camera and zoom.
+- Residents walk around independently and can pause/socialize.
+- A basic autonomous construction system: selected residents walk to work sites and build three small houses in stages (foundation, frame, walls, roof).
+- Construction happens gradually after the world starts; no player placement is needed.
 
-### Not included
-- No buildings, houses, shops or empty plot markers.
-- No roads, paths, trees, grass props, rivers, water, fields, vehicles or animals.
-- No map, real-world landmarks or town layout in this build.
+### Current simulation limits
+- This is a first prototype of autonomous building, not a full economic simulation.
+- Materials are abstracted; residents do not yet visibly chop trees, mine stone, carry supplies, or operate tools.
+- Building placement and construction jobs are scripted for this prototype.
+- No roads, trees, rivers, farms, vehicles, animals or other environment props at the start.
 
 ### Controls
 - Drag: orbit camera
