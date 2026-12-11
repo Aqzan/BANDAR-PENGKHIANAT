@@ -90,9 +90,15 @@ function animate(){
  const right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
  const move=forward.multiplyScalar(f).add(right.multiplyScalar(s));
  if(move.lengthSq()>1)move.normalize();
- player.position.addScaledVector(move,speed*dt);
- // Watak sentiasa menghadap arah pandangan kamera.
- player.rotation.y=yaw;
+ // Tiada input bermaksud tiada pergerakan: avatar hanya bergerak apabila butang ditekan.
+ if(moving){
+  player.position.addScaledVector(move,speed*dt);
+  const moveAngle=Math.atan2(move.x,-move.z);
+  player.rotation.y=THREE.MathUtils.dampAngle(player.rotation.y,moveAngle,12,dt);
+ }else{
+  // Ketika berhenti, avatar menghadap arah pandangan pemain.
+  player.rotation.y=THREE.MathUtils.dampAngle(player.rotation.y,yaw,8,dt);
+ }
  const phase=performance.now()*.001*(run?13:9);
  const swing=moving?Math.sin(phase)*.58:0;
  legs.forEach((p,i)=>p.rotation.x=(i===0?1:-1)*swing);
