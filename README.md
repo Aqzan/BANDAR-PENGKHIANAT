@@ -1,12 +1,14 @@
 # EARTHFORGE — 3D God Simulator
 
-## Build 002 — Real 3D Terrain (in progress)
+## Build 003 — Terrain Lab (in progress)
 
 ### Implemented
 - Interactive 3D Earth globe and Southeast Asia selection.
 - Surface preview now builds a real elevation-displaced mesh from Terrarium RGB elevation tiles.
 - Current regional tile mosaic: zoom 4, 3 columns × 4 rows, 128 samples per tile (384 × 512 elevation samples).
 - Terrain is rendered with height-based vertex colours; a separate ocean base plane is included.
+- Terrain Lab: switch between elevation and slope visualisation, inspect the mesh in wireframe, and adjust vertical relief exaggeration from 0.5× to 4×.
+- Terrain HUD reports the 384 × 512 sample grid and the sampled elevation range.
 - Empty world state: no humans, animals, settlements, kingdoms, or civilizations.
 
 ### Current limitations
