@@ -2,129 +2,83 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>WORLD MAP — EMPTY WORLD</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EARTHFORGE — 3D God Simulator</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#a9c9d9;color:#f7fafc;font-family:Inter,system-ui,Segoe UI,sans-serif}canvas{display:block}
-#intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#101c2acc,#172c35aa)}
-.panel{width:min(560px,100%);padding:34px;border:1px solid #ffffff30;border-radius:22px;background:#111c27ed;box-shadow:0 24px 90px #0007}
-.eyebrow{font-size:11px;letter-spacing:.22em;color:#9ed6bd;font-weight:800}.panel h1{font-size:clamp(36px,8vw,62px);line-height:.95;letter-spacing:-.06em;margin:14px 0}.panel p{color:#c3d0d9;line-height:1.65}.btn{border:0;border-radius:12px;padding:14px 22px;background:#9ed6bd;color:#12221c;font-size:15px;font-weight:900;cursor:pointer}.hint{font-size:12px;color:#95a8b5}
-#hud{position:fixed;inset:0;z-index:2;pointer-events:none;padding:16px;display:none}
-#brand{position:absolute;top:16px;left:16px;padding:10px 13px;border:1px solid #ffffff35;border-radius:12px;background:#0b1725a8;backdrop-filter:blur(8px);font-size:12px}
-#help{position:absolute;bottom:16px;left:16px;padding:10px 13px;border-radius:10px;background:#0b1725a8;color:#e4edf2;font-size:11px}
-#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffffffaa;box-shadow:0 0 0 2px #0003;transform:translate(-50%,-50%)}
-#touch{display:none;position:absolute;bottom:22px;right:18px;gap:8px;pointer-events:auto;align-items:end}
-#touch button{width:54px;height:54px;border-radius:16px;border:1px solid #ffffff66;background:#142638bb;color:white;font-weight:900;font-size:18px;touch-action:none}
-#touch .run{width:68px;font-size:12px}
-@media(max-width:700px){#touch{display:flex}#help{max-width:55%;font-size:10px}}
+:root{color-scheme:dark;--bg:#071018;--panel:#0c1b25eF;--line:#ffffff20;--mint:#a7e2c2;--muted:#9db0bc}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,system-ui,Segoe UI,sans-serif;color:#f3f7f8}canvas{display:block}
+#scene{position:fixed;inset:0}#top{position:fixed;z-index:3;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand,.status,.panel,.bottom{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 12px 40px #0005}
+.brand{padding:12px 15px;border-radius:14px;letter-spacing:.08em;font-size:12px;font-weight:900}.brand small{display:block;color:var(--mint);font-size:9px;letter-spacing:.2em;margin-top:4px}
+.status{padding:10px 13px;border-radius:12px;font-size:11px;color:#c4d1d8;text-align:right}.status b{color:var(--mint)}
+.panel{position:fixed;z-index:3;left:18px;top:92px;width:min(310px,calc(100vw - 36px));padding:17px;border-radius:16px}
+.eyebrow{color:var(--mint);font-size:9px;letter-spacing:.2em;font-weight:900}.panel h1{font-size:25px;line-height:1.05;margin:9px 0}.panel p{font-size:12px;line-height:1.55;color:#b5c4cc;margin:8px 0 14px}
+button{font:inherit;cursor:pointer;border:1px solid #ffffff24;border-radius:10px;padding:10px 12px;color:#eff8f3;background:#18332d;font-size:11px;font-weight:800}button.primary{background:var(--mint);color:#0a2118;border-color:transparent}button:disabled{opacity:.4;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap}
+#bottom{position:fixed;z-index:3;bottom:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.bottom{border-radius:12px;padding:10px 13px;font-size:10px;color:#b9c8cf;max-width:min(560px,70vw)}.bottom b{color:#fff}
+#notice{position:fixed;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);background:#142b31;border:1px solid #8dc9b755;border-radius:12px;padding:10px 14px;font-size:11px;color:#dff7eb;display:none}
+#back{display:none}#loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#071018;transition:opacity .5s}.loader{font-size:11px;letter-spacing:.22em;color:var(--mint);text-align:center}.orb{width:38px;height:38px;border:2px solid #294b43;border-top-color:var(--mint);border-radius:50%;margin:0 auto 15px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.panel{top:auto;bottom:78px}.status{font-size:9px}.bottom{font-size:9px}.brand{font-size:10px}}
 </style>
 </head>
 <body>
-<div id="intro"><div class="panel">
-<div class="eyebrow">DUNIA KAU • BERMULA DARI KOSONG</div>
-<h1>EMPTY<br>WORLD.</h1>
-<p>Ini tapak permulaan dunia kau. Hanya tanah lapang, langit dan watak pemain. Tiada bangunan, jalan, pokok atau objek tambahan akan dibina selagi kau belum arahkan.</p>
-<p><b>Kawalan:</b> WASD / anak panah bergerak · Mouse pandang · Shift berlari · Klik skrin untuk aktifkan kamera.</p>
-<button class="btn" id="enter">MASUK DUNIA</button>
-<p class="hint">Dunia ini akan dibina sedikit demi sedikit berdasarkan arahan kau.</p>
-</div></div>
-<div id="hud">
-<div id="brand"><b>WORLD MAP</b><br><span style="color:#b9d5c9">EMPTY WORLD · BUILD 001</span></div>
-<div id="cross"></div>
-<div id="help">WASD / anak panah bergerak · Mouse pandang · Shift lari · Klik skrin untuk kamera</div>
-<div id="touch">
-<button id="left">◀</button><button id="forward">▲</button><button id="back">▼</button><button id="right">▶</button><button class="run" id="run">LARI</button>
+<div id="scene"></div>
+<div id="loading"><div class="loader"><div class="orb"></div>MEMUATKAN BUMI 3D</div></div>
+<div id="top"><div class="brand">EARTHFORGE<small>3D GOD SIMULATOR · BUILD 001</small></div><div class="status"><b id="modeLabel">GLOBE VIEW</b><br>ASIA TENGGARA · DUNIA KOSONG</div></div>
+<section class="panel">
+<div class="eyebrow" id="eyebrow">EARTH FOUNDATION</div>
+<h1 id="heading">Bumi menanti penciptanya.</h1>
+<p id="description">Terokai globe 3D dan pilih Asia Tenggara sebagai kawasan simulasi pertama. Tiada manusia, haiwan atau tamadun diwujudkan.</p>
+<div class="actions">
+<button class="primary" id="enterRegion">MASUK ASIA TENGGARA</button>
+<button id="resetView">RESET KAMERA</button>
+<button id="back">KEMBALI KE GLOBE</button>
 </div>
-</div>
+<p style="font-size:10px;color:#8ea5b0;margin:13px 0 0">Kawalan: seret tetikus untuk putar · roda tetikus untuk zum.</p>
+</section>
+<div id="bottom"><div class="bottom"><b>STATUS DUNIA:</b> Kosong daripada kehidupan. Geografi dipaparkan sebagai asas dunia; simulasi makhluk belum diaktifkan.</div><div class="bottom">DATA RELIEF: GEBCO WMS 2025</div></div>
+<div id="notice"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const $=id=>document.getElementById(id);
-let scene,camera,renderer,clock,player,body,arms=[],legs=[],yaw=0,pitch=-.12,started=false;
-const keys={},touch={};let lastMoveAngle=0;
-const material=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
-function makeWorld(){
- scene=new THREE.Scene();
- scene.background=new THREE.Color('#a9c9d9');
- scene.fog=new THREE.Fog('#a9c9d9',110,430);
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200);
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.shadowMap.enabled=true;
- renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.05;
- document.body.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight('#e8f5ff','#65765b',1.65));
- const sun=new THREE.DirectionalLight('#fff1d8',2.1);
- sun.position.set(-80,120,60);sun.castShadow=true;
- sun.shadow.mapSize.set(2048,2048);
- sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
- scene.add(sun);
- // Satu permukaan tanah kosong yang sangat luas. Tiada objek persekitaran diletakkan.
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),material('#78966b'));
- ground.rotation.x=-Math.PI/2;ground.position.y=-.06;ground.receiveShadow=true;scene.add(ground);
- // Watak asas low-poly, tanpa aksesori atau objek dunia tambahan.
- player=new THREE.Group();player.position.set(0,0,0);scene.add(player);
- body=new THREE.Group();player.add(body);
- const shirt=material('#477c9c'),pants=material('#293744'),skin=material('#e4ad83'),hair=material('#252a30');
- function cyl(rt,rb,h,mat,x,y,z,parent){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,10),mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
- cyl(.36,.4,.95,shirt,0,1.25,0,body);
- cyl(.12,.12,.2,skin,0,1.83,0,body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.29,14,12),skin);head.position.set(0,2.08,0);head.castShadow=true;body.add(head);
- const haircap=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),hair);haircap.scale.set(1,.48,1);haircap.position.set(0,2.27,.015);body.add(haircap);
- for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,8,8),material('#17212a'));eye.position.set(side*.1,2.1,-.27);body.add(eye)}
- for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.43,1.62,0);body.add(pivot);cyl(.12,.1,.67,shirt,0,-.32,0,pivot);const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),skin);hand.position.y=-.67;pivot.add(hand);arms.push(pivot)}
- for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.2,.82,0);body.add(pivot);cyl(.15,.13,.75,pants,0,-.37,0,pivot);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.29,.14,.4),pants);shoe.position.set(0,-.73,-.09);shoe.castShadow=true;pivot.add(shoe);legs.push(pivot)}
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const root=document.querySelector('#scene');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#071018');
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,2000);camera.position.set(0,0,5.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9dcff,0x17232d,1.55));
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-4,3,5);scene.add(sun);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=1.8;controls.maxDistance=12;controls.enablePan=false;
+const globeGroup=new THREE.Group();scene.add(globeGroup);
+const loader=new THREE.TextureLoader();loader.crossOrigin='anonymous';
+const earthTexture=loader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg',()=>{},undefined,()=>notify('Tekstur Bumi tidak dapat dimuat. Globe asas masih tersedia.'));
+earthTexture.colorSpace=THREE.SRGBColorSpace;
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshStandardMaterial({map:earthTexture,roughness:1,metalness:0}));
+globeGroup.add(earth);
+const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.018,64,48),new THREE.MeshBasicMaterial({color:0x5aa7d8,transparent:true,opacity:.09,side:THREE.BackSide}));globeGroup.add(atmosphere);
+const regionMarker=new THREE.Mesh(new THREE.SphereGeometry(1.012,48,32),new THREE.MeshBasicMaterial({color:0x77dfb0,wireframe:true,transparent:true,opacity:.0}));globeGroup.add(regionMarker);
+// Geographic bounding region: 90E–145E, 15S–28N. Marker is a visual locator, not a political boundary.
+function latLon(lat,lon,r=1.022){const p=THREE.MathUtils.degToRad(90-lat),t=THREE.MathUtils.degToRad(lon+180);return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t));}
+const pin=new THREE.Mesh(new THREE.SphereGeometry(.025,16,12),new THREE.MeshBasicMaterial({color:0x9cf0c5}));pin.position.copy(latLon(8,118,1.025));globeGroup.add(pin);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.035,.045,48),new THREE.MeshBasicMaterial({color:0x9cf0c5,side:THREE.DoubleSide}));ring.position.copy(pin.position.clone().multiplyScalar(1.003));ring.lookAt(0,0,0);globeGroup.add(ring);
+let surface=null,mode='globe',surfaceControls=null;
+function notify(msg){const n=document.querySelector('#notice');n.textContent=msg;n.style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>n.style.display='none',3500)}
+function setText(which){document.querySelector('#modeLabel').textContent=which==='globe'?'GLOBE VIEW':'SURFACE VIEW';document.querySelector('#eyebrow').textContent=which==='globe'?'EARTH FOUNDATION':'ASIA TENGGARA · RELIEF PREVIEW';document.querySelector('#heading').textContent=which==='globe'?'Bumi menanti penciptanya.':'Asia Tenggara — kawasan pertama.';document.querySelector('#description').textContent=which==='globe'?'Terokai globe 3D dan pilih Asia Tenggara sebagai kawasan simulasi pertama. Tiada manusia, haiwan atau tamadun diwujudkan.':'Paparan relief sebenar daripada perkhidmatan GEBCO. Ini ialah lapisan peta relief di atas permukaan 3D rata; mesh ketinggian sebenar dan terrain streaming ialah kerja fasa seterusnya.';document.querySelector('#enterRegion').style.display=which==='globe'?'inline-block':'none';document.querySelector('#back').style.display=which==='surface'?'inline-block':'none';}
+function makeSurface(){
+ const bbox='BBOX=-15,90,30,145';const url='https://wms.gebco.net/2025/mapserv?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=gebco_2025&STYLES=&CRS=EPSG:4326&'+bbox+'&WIDTH=2048&HEIGHT=1676&FORMAT=image/jpeg';
+ const geo=new THREE.PlaneGeometry(5.5,4.5,1,1);const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const plane=new THREE.Mesh(geo,mat);plane.rotation.x=-.18;plane.position.set(0,0,0);surface=new THREE.Group();surface.add(plane);scene.add(surface);
+ loader.load(url,tex=>{tex.colorSpace=THREE.SRGBColorSpace;mat.map=tex;mat.needsUpdate=true;},undefined,()=>{mat.color.set(0x31515a);notify('Imej relief GEBCO gagal dimuat. Semak sambungan internet.');});
+ const frame=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x8cd9b4,transparent:true,opacity:.45}));frame.rotation.copy(plane.rotation);frame.position.copy(plane.position);surface.add(frame);
 }
-function animate(){
- requestAnimationFrame(animate);
- if(!started)return;
- const dt=Math.min(clock.getDelta(),.04);
- const f=((keys.KeyW||keys.ArrowUp||touch.forward)?1:0)-((keys.KeyS||keys.ArrowDown||touch.back)?1:0);
- const s=((keys.KeyD||keys.ArrowRight||touch.right)?1:0)-((keys.KeyA||keys.ArrowLeft||touch.left)?1:0);
- const moving=f!==0||s!==0,run=keys.ShiftLeft||keys.ShiftRight||touch.run;
- const speed=run?12:7;
- const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
- const right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
- const move=forward.multiplyScalar(f).add(right.multiplyScalar(s));
- if(move.lengthSq()>1)move.normalize();
- // Tiada input bermaksud tiada pergerakan: avatar hanya bergerak apabila butang ditekan.
- if(moving){
-  player.position.addScaledVector(move,speed*dt);
-  const moveAngle=Math.atan2(move.x,-move.z);
-  player.rotation.y=THREE.MathUtils.dampAngle(player.rotation.y,moveAngle,12,dt);
- }else{
-  // Ketika berhenti, avatar menghadap arah pandangan pemain.
-  player.rotation.y=THREE.MathUtils.dampAngle(player.rotation.y,yaw,8,dt);
- }
- const phase=performance.now()*.001*(run?13:9);
- const swing=moving?Math.sin(phase)*.58:0;
- legs.forEach((p,i)=>p.rotation.x=(i===0?1:-1)*swing);
- arms.forEach((p,i)=>p.rotation.x=(i===0?-1:1)*swing*.8);
- body.position.y=moving?Math.abs(Math.sin(phase*2))*.045:0;
- body.rotation.z=THREE.MathUtils.damp(body.rotation.z,moving?s*.045:0,7,dt);
- const target=new THREE.Vector3(player.position.x,1.25,player.position.z);
- const distance=7.5;
- camera.position.set(player.position.x+Math.sin(yaw)*distance,player.position.y+3.3+pitch*3,player.position.z+Math.cos(yaw)*distance);
- camera.lookAt(target);
- renderer.render(scene,camera);
-}
-function enter(){
- if(!scene)makeWorld();
- $('intro').style.display='none';$('hud').style.display='block';
- started=true;clock=new THREE.Clock();
- renderer.domElement.requestPointerLock?.();
- animate();
-}
-$('enter').addEventListener('click',enter);
-addEventListener('keydown',e=>{keys[e.code]=true});
-addEventListener('keyup',e=>{keys[e.code]=false});
-renderer?.domElement?.addEventListener('click',()=>{if(started&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.()});\naddEventListener('mousemove',e=>{if(document.pointerLockElement&&started){yaw-=e.movementX*.0025;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-.35,.35)}});
-addEventListener('resize',()=>{if(camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
-function bind(id,name){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();touch[name]=true});for(const ev of ['pointerup','pointerleave','pointercancel'])el.addEventListener(ev,()=>touch[name]=false)}
-bind('forward','forward');bind('back','back');bind('left','left');bind('right','right');bind('run','run');
+function enterSurface(){if(mode==='surface')return;mode='surface';globeGroup.visible=false;makeSurface();camera.position.set(0,3.7,5.8);camera.lookAt(0,0,0);controls.target.set(0,0,0);controls.minDistance=2.8;controls.maxDistance=11;controls.maxPolarAngle=Math.PI*.48;setText(mode);notify('Asia Tenggara dipilih. Paparan relief sedang dimuatkan.');}
+function backGlobe(){if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});surface=null;}mode='globe';globeGroup.visible=true;camera.position.set(0,0,5.8);controls.target.set(0,0,0);controls.minDistance=1.8;controls.maxDistance=12;controls.maxPolarAngle=Math.PI;setText(mode);}
+document.querySelector('#enterRegion').addEventListener('click',enterSurface);document.querySelector('#back').addEventListener('click',backGlobe);
+document.querySelector('#resetView').addEventListener('click',()=>{if(mode==='globe'){camera.position.set(0,0,5.8);controls.target.set(0,0,0);}else{camera.position.set(0,3.7,5.8);controls.target.set(0,0,0);}controls.update();});
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+renderer.domElement.addEventListener('dblclick',e=>{if(mode!=='globe')return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);if(raycaster.intersectObject(earth).length)enterSurface();});
+function animate(){requestAnimationFrame(animate);if(mode==='globe'&&!controls.enabled)globeGroup.rotation.y+=.0003;controls.update();renderer.render(scene,camera);}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading').remove(),600);
 </script>
-</body>
-</html>
+</body></html>
