@@ -248,7 +248,7 @@ function updateConstruction(dt,t){
   const p=site.progress;
   site.base.visible=p>.02;
   site.insideFloor.visible=p>.35;
-  site.door.visible=p>.55;
+  site.door.visible=false;
   site.frame.visible=p>.08&&p<.55;
   site.walls.forEach(w=>{w.visible=p>.35;w.scale.y=Math.max(.02,Math.min(1,(p-.35)/.3));w.position.y=.16+1.1*w.scale.y});
   site.roof.visible=p>.78;
