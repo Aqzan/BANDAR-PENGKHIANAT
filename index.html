@@ -24,20 +24,39 @@ let scene,camera,renderer,clock,player,playerBody,armPivots=[],legPivots=[],vel=
 const cityEnd=185, colliders=[];
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:mat('#242b35'),side:mat('#68717b'),white:mat('#d6d7ce'),yellow:mat('#ffc34f'),glass:mat('#253e4d',.25,.4),building:[mat('#53616c'),mat('#7c655c'),mat('#687b79'),mat('#8b8068')],dark:mat('#101820'),red:mat('#d94c43'),green:mat('#48c27c'),blue:mat('#426d9c'),metal:mat('#606d78',.4,.7),skin:mat('#e8ac75')};
+function surfaceTexture(base, fleck, seed=1){
+ const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+ let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+ for(let i=0;i<3600;i++){let a=.035+rand()*.13;x.fillStyle='rgba('+fleck+','+a+')';let sz=rand()*2.8+.3;x.fillRect(rand()*256,rand()*256,sz,sz)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+const asphaltMap=surfaceTexture('#30363b','205,216,220',7);
+asphaltMap.repeat.set(5,34);
+M.road.map=asphaltMap;M.road.roughness=.98;M.road.needsUpdate=true;
+const concreteMap=surfaceTexture('#788087','25,31,36',12);concreteMap.repeat.set(3,22);
+M.side.map=concreteMap;M.side.roughness=.96;M.side.needsUpdate=true;
+const facadeMaps=[
+ surfaceTexture('#64717a','220,230,232',21),
+ surfaceTexture('#806c61','235,220,205',33),
+ surfaceTexture('#687c79','220,238,224',45),
+ surfaceTexture('#918675','242,230,204',57)
+];
+for(let i=0;i<M.building.length;i++){M.building[i].map=facadeMaps[i];M.building[i].roughness=.9;M.building[i].needsUpdate=true}
+
 function box(w,h,d,material,x,y,z,group=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
 function cylinder(rt,rb,h,material,x,y,z,group=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,10),material);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o}
 function makeCity(){
- scene=new THREE.Scene();scene.background=new THREE.Color('#9eabb4');scene.fog=new THREE.Fog('#9eabb4',45,230);
+ scene=new THREE.Scene();scene.background=new THREE.Color('#8999a7');scene.fog=new THREE.Fog('#8999a7',52,235);
  camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight('#dcecff','#4a4140',2));let sun=new THREE.DirectionalLight('#fff0d6',2.2);sun.position.set(-40,80,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight('#dce8f2','#34302d',1.65));let sun=new THREE.DirectionalLight('#ffe0b5',2.6);sun.position.set(-40,80,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.00025;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
  // long avenue
  box(26,.3,cityEnd+70,M.road,0,-.2,-cityEnd/2+15);
  box(5,.28,cityEnd+70,M.side,-15.5,-.18,-cityEnd/2+15);box(5,.28,cityEnd+70,M.side,15.5,-.18,-cityEnd/2+15);
  for(let z=8;z>-cityEnd-45;z-=12){box(.18,.035,5,M.yellow,0,-.02,z);box(.12,.04,5,M.white,-7,-.01,z);box(.12,.04,5,M.white,7,-.01,z)}
  // city blocks and lit windows
  for(let side of [-1,1])for(let i=0;i<13;i++){let z=8-i*16-Math.random()*4,x=side*(23+Math.random()*9),w=10+Math.random()*8,h=12+Math.random()*26,d=11+Math.random()*6;let b=box(w,h,d,M.building[Math.floor(Math.random()*4)],x,h/2-.1,z);b.material=b.material.clone();b.material.color.multiplyScalar(.75+Math.random()*.5);
- for(let yy=3;yy<h-2;yy+=3.5)for(let xx=-w/2+1.5;xx<w/2-1;xx+=2.7){let win=box(1.2,1.6,.12,Math.random()>.25?mat('#d8bb75',.3):M.glass,x+xx,yy,z-d/2-.08);win.material.emissive=new THREE.Color(Math.random()>.5?'#5a4827':'#142b39');win.material.emissiveIntensity=.45}
+ for(let yy=3;yy<h-2;yy+=3.5)for(let xx=-w/2+1.5;xx<w/2-1;xx+=2.7){let win=box(1.2,1.6,.12,Math.random()>.25?mat('#d8bb75',.24,.12):M.glass,x+xx,yy,z-d/2-.08);win.material.emissive=new THREE.Color(Math.random()>.5?'#5a4827':'#142b39');win.material.emissiveIntensity=.62}
  // shopfront
  if(i<5){box(w*.8,2.4,.25,M.dark,x,1.3,z-d/2-.2);box(w*.8,.25,.3,[M.red,M.blue,M.green][i%3],x,2.8,z-d/2-.2)}
  }
