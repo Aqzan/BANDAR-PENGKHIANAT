@@ -2,7 +2,7 @@
 
 ## Build 008 — Empty Town of Melor
 
-This build replaces the previous globe/terrain prototype with a direct 3D town scene inspired by Pekan Melor, Kelantan.
+This build uses the user's satellite screenshot as a reference for the Melor road pattern. All buildings are removed; only empty plots, roads, green areas and autonomous residents remain.
 
 ### Included in this prototype
 - Direct entry into a stylized, low-rise 3D town scene.
