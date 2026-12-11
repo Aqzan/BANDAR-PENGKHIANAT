@@ -1,36 +1,24 @@
-# EARTHFORGE — Pekan Melor 3D Sandbox
+# EARTHFORGE — Grassland Sandbox
 
-## Build 008 — Empty Town of Melor
+## Build 013 — Plain Grass Field
 
-This build uses the user's satellite screenshot as a reference for the Melor road pattern. All buildings are removed; only empty plots, roads, green areas and autonomous residents remain.
+The world is intentionally stripped down to a single flat grassy field with autonomous people.
 
-### Included in this prototype
-- Direct entry into a stylized, low-rise 3D town scene.
-- A compact town centre, local roads, side lanes, residential houses, shop lots, roadside trees, paddy plots and irrigation drains.
-- Landmark-inspired buildings based on publicly listed facilities around Melor:
-  - Masjid Mahmudi / Masjid Bandar
-  - Tapak Pasar Tani Melor
-  - SMK Melor and SK Melor
-  - SMKA Melor and SMU(A) Azhariah Melor
-  - Pusat Kejenteraan Ladang Melor (KADA)
-  - Balai Polis Melor
-  - Poliklinik Maya 24 Jam
-  - Pejabat Pos Melor
-  - Iman Square Melor
-  - Shell, Petron and BSN
-- Free orbit camera, zoom, click-to-inspect building names, label toggle and panel toggle.
-- Ten stylized residents (men and women) with different clothing and skin-tone variations.
-- Basic autonomous behaviour: residents independently choose destinations around the town, walk, pause, and occasionally stop to socialize when nearby.
-- No animals, vehicles, accounts, multiplayer or server systems.
+### Included
+- One large, flat green grass plane.
+- Ten stylized male and female residents.
+- Residents independently choose destinations across the open field, walk, pause and occasionally socialize.
+- Free orbit camera and zoom.
 
-### Important accuracy note
-This is a first stylized reconstruction, not a surveyed 1:1 digital twin. Known facility names are grounded in public listings, but their relative parcel positions, building footprints, architecture and many generated houses/shops are approximate game-scene placements. The scene does not claim to reproduce every individual real building in Melor.
+### Not included
+- No buildings, houses, shops or empty plot markers.
+- No roads, paths, trees, grass props, rivers, water, fields, vehicles or animals.
+- No map, real-world landmarks or town layout in this build.
 
 ### Controls
 - Drag: orbit camera
 - Mouse wheel: zoom
-- Click a named landmark building: inspect its description
-- Use the bottom controls to reset camera, toggle labels or hide the information panel
+- Bottom buttons: reset camera, toggle labels, hide information panel
 
 ### Run
-Open `index.html` through GitHub Pages or a local static web server. The page loads Three.js from jsDelivr, so an internet connection is required.
+Open `index.html` through GitHub Pages or a local static web server. Three.js is loaded from jsDelivr, so an internet connection is required.
