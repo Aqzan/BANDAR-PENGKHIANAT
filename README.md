@@ -1,6 +1,6 @@
 # EARTHFORGE — 3D God Simulator
 
-## Build 005 — Local Aerial Entry (in progress)
+## Build 006 — Personal God Mode (in progress)
 
 ### Implemented
 - Interactive 3D Earth globe and Southeast Asia selection.
@@ -15,7 +15,9 @@
 - Empty world state: no humans, animals, settlements, kingdoms, or civilizations.
 
 ### Current limitations
-- Country selection currently focuses the camera on an approximate location; national borders and country-specific terrain clipping are not implemented yet.
+- Current first playable area: local terrain around Kelantan, Malaysia. Country selection for other regions remains an approximate location preview.
+- Added simple God Mode terrain tools: raise, lower, flatten, and smooth the terrain by click-and-drag.
+- Added local browser save/reset for edited terrain. Saves are device/browser-specific and are not cloud synced.
 - The selected area is a local preview, not a complete country map. National borders, continuous terrain streaming, and life simulation are not implemented yet.
 - Ocean floor bathymetry is not yet integrated into the mesh; the ocean is currently a base plane.
 - No quadtree LOD, tile caching, terrain collision, rivers, vegetation, weather, or life simulation yet.
