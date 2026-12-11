@@ -1,30 +1,31 @@
 # EARTHFORGE — 3D God Simulator
 
-Current milestone: **Build 001 — Earth Foundation**
+## Build 002 — Real 3D Terrain (in progress)
 
-## Current implementation
-- Interactive 3D Earth globe (drag to rotate, wheel to zoom).
-- Southeast Asia region selection and transition to a relief-map surface preview.
-- Empty simulation state: no humans, animals, settlements, kingdoms, or civilizations.
-- PC-first browser experience.
+### Implemented
+- Interactive 3D Earth globe and Southeast Asia selection.
+- Surface preview now builds a real elevation-displaced mesh from Terrarium RGB elevation tiles.
+- Current regional tile mosaic: zoom 4, 3 columns × 4 rows, 128 samples per tile (384 × 512 elevation samples).
+- Terrain is rendered with height-based vertex colours; a separate ocean base plane is included.
+- Empty world state: no humans, animals, settlements, kingdoms, or civilizations.
 
-## Important scope note
-The current Surface View uses the GEBCO_2025 WMS shaded-relief image on a 3D plane. It is **not yet a true elevation-displaced terrain mesh**. The next terrain milestone must ingest elevation values (GeoTIFF/DEM), generate tiled meshes, and implement LOD/streaming. Do not describe Build 001 as completed 3D terrain.
+### Current limitations
+- This is a regional overview mesh, not yet streamed terrain.
+- Current zoom-4 resolution is deliberately balanced and does not represent high-detail local terrain.
+- Ocean floor bathymetry is not yet integrated into the mesh; the ocean is currently a base plane.
+- No quadtree LOD, tile caching, terrain collision, rivers, vegetation, weather, or life simulation yet.
+- Terrain tiles are loaded from the public Terrarium elevation tile endpoint at runtime; an internet connection is required.
 
-## Geographic extent
-Initial Southeast Asia preview extent: 90°E–145°E, 15°S–28°N. This is a practical first regional envelope and can be refined later.
+### Data encoding
+Terrarium RGB elevation decoding:
+`elevation_m = (R * 256 + G + B / 256) - 32768`
 
-## Data and attribution
-- Earth globe texture: Three.js example Earth texture, loaded from the Three.js examples CDN.
-- Relief preview: GEBCO_2025 WMS, layer `gebco_2025`, served by the British Oceanographic Data Centre on behalf of GEBCO.
-- GEBCO grid is public domain; attribution requested: GEBCO Compilation Group. The WMS service has availability and accuracy disclaimers.
-
-## Next milestones
-1. Download and preprocess regional elevation data (Copernicus DEM GLO-30 for land; GEBCO for bathymetry).
-2. Build geographic coordinate transforms and tiled elevation meshes.
-3. Implement quadtree/LOD terrain streaming and seamless globe-to-surface camera transition.
-4. Add terrain materials, rivers, vegetation layers, weather, and time.
-5. Only after the world foundation is stable, implement life and civilization simulation.
+### Next steps
+1. Validate tile availability and add robust caching/retry.
+2. Integrate Copernicus DEM land elevations and GEBCO bathymetry.
+3. Add higher-resolution tile levels and quadtree LOD streaming.
+4. Add terrain collision, camera navigation, rivers, vegetation, and environment systems.
+5. Begin life simulation only after terrain foundation is stable.
 
 ## Run
-Open `index.html` through a local static server (for example VS Code Live Server) or GitHub Pages. An internet connection is required for CDN modules and map services.
+Serve `index.html` via a local web server (e.g. VS Code Live Server) or GitHub Pages. Internet access is required for Three.js and elevation tiles.
