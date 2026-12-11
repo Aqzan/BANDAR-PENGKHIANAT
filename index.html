@@ -22,9 +22,9 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 </head>
 <body>
 <div id="scene"></div>
-<div id="top"><div class="brand">EARTHFORGE<small>PADANG RUMPUT · DUNIA KOSONG</small></div><div class="status"><b>BUILD 020</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
-<section class="panel"><div class="eyebrow">DUNIA KOSONG</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Padang rumput, sungai dan pokok. Penduduk mengumpul kayu dan makanan, selain mengurus keperluan lapar, tenaga dan sosial.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
-<div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
+<div id="top"><div class="brand">EARTHFORGE<small>DUNIA AUTONOMI · KAMPUNG KE MODEN</small></div><div class="status"><b>BUILD 021</b><br>WORLD: MELOR, MALAYSIA<br>ERA: KAMPUNG</div></div>
+<section class="panel"><div class="eyebrow">SIMULASI TAMADUN</div><h1>Melor</h1><p>Penduduk membina penempatan sendiri. Masa dunia dipercepatkan supaya kampung boleh berkembang menjadi bandar moden.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
+<div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="speed">Kelajuan: 6x</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
 <script type="module">
 import * as THREE from 'three';
@@ -69,7 +69,7 @@ function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);town.add(
 function field(x,z,w,d){const f=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),mat('#a6c978'));f.position.set(x,.005,z);f.receiveShadow=true;town.add(f);for(let i=0;i<Math.floor(w*2);i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.025,.02,d*.92),mat('#c7d98b'));line.position.set(x-w/2+(i+.5)*w/Math.floor(w*2),.035,z);town.add(line)}}
 function house(x,z,seed){const colors=['#e6d7b8','#e8e5d7','#d5e0cf','#d8c6aa','#f0dfc5'];const roofs=['#9c5947','#7b4d43','#536b62','#a87850'];const w=.8+(seed%4)*.13,d=.85+((seed*7)%4)*.12,h=1+(seed%3)*.18;const g=new THREE.Group();g.position.set(x,0,z);town.add(g);box(g,0,.03,0,w,.08,d,concrete,false);box(g,0,.11,0,w,h,d,mat(colors[seed%colors.length]));roof(g,0,h+.12,0,w*1.12,d*1.12,roofs[seed%roofs.length]);if(seed%3===0){const porch=box(g,0,.13,d*.6,w*.8,.12,.35,mat('#b6a78e'));porch.position.z=d*.58} }
 function smallShop(x,z,seed){const cols=['#e4d9c3','#f0e3cb','#cbd9ce','#e4d0b8'];const g=new THREE.Group();g.position.set(x,0,z);town.add(g);box(g,0,.02,0,1.15,.08,1.05,concrete,false);box(g,0,.1,0,1.1,1.3,1,mat(cols[seed%4]));roof(g,0,1.42,0,1.2,1.1,['#9d5949','#6c6655','#557267'][seed%3]);const aw=box(g,0,.8,.55,.95,.42,.05,mat(['#e9b45d','#76a9a0','#cf8065'][seed%3]),false);aw.position.z=.55;}
-/* Dunia kosong sepenuhnya: hanya satu padang rumput rata. */
+/* Dunia bermula tanpa bandar; tamadun dibina secara berperingkat oleh simulasi. */
 /* Penduduk Melor: watak 3D ringkas dengan pakaian harian tempatan. */
 const residents=[];
 const skinTones=['#9a674c','#b77e5b','#d09a72','#80543f'];
@@ -352,6 +352,69 @@ function makeConstructionSite(site){
  site.label=label('SEDANG DIBINA',site.x,4.6,site.z);
 }
 constructionSites.forEach(makeConstructionSite);
+
+/* Simulasi kemajuan tamadun: masa dipercepatkan dan penempatan berkembang mengikut era. */
+let worldYear=0, growthClock=0, growthCount=0, simulationSpeed=6;
+const growthBuilds=[];
+const eraNames=[{year:0,name:'KAMPUNG',label:'Kampung awal'},{year:25,name:'PEKAN',label:'Pekan berkembang'},{year:65,name:'INDUSTRI',label:'Zaman industri'},{year:110,name:'MODEN',label:'Zaman moden'}];
+const growthSites=[
+ {x:-19,z:-1,type:'house'},{x:-7,z:-22,type:'shop'},{x:18,z:-18,type:'house'},{x:25,z:15,type:'shop'},
+ {x:-31,z:8,type:'house'},{x:7,z:-29,type:'school'},{x:32,z:-20,type:'house'},{x:-20,z:29,type:'shop'},
+ {x:5,z:32,type:'mosque'},{x:37,z:12,type:'house'},{x:-37,z:-8,type:'shop'},{x:17,z:29,type:'house'},
+ {x:-28,z:-27,type:'industrial'},{x:28,z:-31,type:'industrial'},{x:-38,z:25,type:'modern'},{x:39,z:-28,type:'modern'},
+ {x:-5,z:39,type:'modern'},{x:8,z:-40,type:'modern'},{x:0,z:25,type:'modern'},{x:43,z:25,type:'modern'}
+];
+const eraPalette={
+ kampung:{colors:['#e7d6b6','#d9c6a6','#e8e0ce'],roofs:['#945b49','#795044','#a36c4e']},
+ pekan:{colors:['#d8d9ca','#e4d8c5','#c9d8ce'],roofs:['#7b5548','#686d61','#a16e52']},
+ industri:{colors:['#aeb8b1','#b9b2a5','#9eaaa7'],roofs:['#515b5b','#626b70','#6c6258']},
+ moden:{colors:['#d8e4e1','#c9d9e4','#e4e7e2'],roofs:['#566b79','#536e70','#8b9695']}
+};
+let currentEra='KAMPUNG';
+function eraForYear(y){return y<25?'kampung':y<65?'pekan':y<110?'industri':'moden';}
+function addGrowthBuilding(site,index,era){
+ const palette=eraPalette[era],color=palette.colors[index%palette.colors.length],roofColor=palette.roofs[(index*2)%palette.roofs.length];
+ let name,kind,w=3.1,d=2.7,h=2.2,desc;
+ if(site.type==='house'){name=era==='moden'?'Rumah moden '+(index+1):'Rumah penduduk '+(index+1);w=era==='kampung'?2.8:3.2;d=2.6;h=era==='moden'?3.1:2.1;kind='house';desc='Rumah yang dibina oleh komuniti Melor.';}
+ else if(site.type==='shop'){name=era==='moden'?'Kompleks komersial':'Kedai komuniti';w=4.2;d=3.4;h=era==='moden'?5:2.8;kind='market';desc='Pusat perdagangan dan bekalan penduduk.';}
+ else if(site.type==='school'){name='Sekolah Melor';w=5.5;d=4.2;h=3.2;kind='school';desc='Tempat pendidikan generasi baharu.';}
+ else if(site.type==='mosque'){name='Masjid Melor';w=4.4;d=4.1;h=3.1;kind='mosque';desc='Pusat ibadah dan komuniti.';}
+ else if(site.type==='industrial'){name='Kilang Melor';w=5;d=4;h=3.7;kind='market';desc='Bangunan industri yang menandakan era perindustrian.';}
+ else{name='Bangunan moden '+(index+1);w=4.5;d=4;h=era==='moden'?6.5:4.5;kind='school';desc='Bangunan moden di pusat bandar.';}
+ const b=building(name,site.x,site.z,w,d,h,color,roofColor,kind,desc);
+ b.scale.set(.06,.06,.06);growthBuilds.push({group:b,age:0,duration:2.4});
+}
+function addGrowthRoads(era){
+ const width=era==='kampung'?.48:era==='pekan'?.72:era==='industri'?1.05:1.35;
+ const asphalt=era==='moden'?mat('#343d42'):era==='industri'?mat('#4b5354'):mat('#66645a');
+ const points=[
+  [[-43,-12],[-25,-10],[-13,-8],[0,-5],[15,-3],[30,-2],[43,3]],
+  [[-12,-40],[-10,-22],[-8,-8],[-4,8],[0,24],[3,42]],
+  [[-35,24],[-20,18],[-5,15],[12,16],[28,19],[42,25]]
+ ];
+ for(const pts of points){
+  const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],.055,p[1])));
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,70,width,5,false),asphalt);mesh.position.y=.025;town.add(mesh);
+ }
+}
+function updateCivilization(dt){
+ worldYear+=dt*1.45;growthClock+=dt;
+ const era=eraForYear(worldYear),eraLabel=era.toUpperCase();
+ if(eraLabel!==currentEra){
+  currentEra=eraLabel;addGrowthRoads(era);
+  const st=document.querySelector('.status');if(st)st.innerHTML='<b>BUILD 021</b><br>WORLD: MELOR, MALAYSIA<br>ERA: '+eraLabel;
+ }
+ const interval=era==='kampung'?7.5:era==='pekan'?5.8:era==='industri'?4.4:3.2;
+ if(growthClock>=interval&&growthCount<growthSites.length){
+  growthClock=0;const site=growthSites[growthCount];addGrowthBuilding(site,growthCount,era);growthCount++;
+ }
+ for(let i=growthBuilds.length-1;i>=0;i--){const b=growthBuilds[i];b.age+=dt;const s=Math.min(1,.06+.94*(b.age/b.duration));b.group.scale.setScalar(s);if(s>=1)growthBuilds.splice(i,1);}
+ const detail=document.getElementById('detail');
+ if(detail&&!detail.dataset.userSelected){
+  detail.innerHTML='<b>Era: '+eraLabel+'</b><br>Tahun simulasi: '+Math.floor(worldYear)+'<br>Bangunan komuniti: '+growthCount+' / '+growthSites.length+'<br>Penduduk: '+residents.length+' · Kelajuan masa: '+simulationSpeed+'x';
+ }
+}
+
 let constructionClock=0;
 function updateConstruction(dt,t){
  constructionClock+=dt;
@@ -430,10 +493,11 @@ const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElem
  const hits=raycaster.intersectObjects(pickables,false);if(hits.length){const g=hits[0].object.userData.parentBuilding;const box=document.getElementById('detail');box.dataset.userSelected='1';box.innerHTML='<b>'+g.userData.name+'</b><br>'+g.userData.desc;}
 });
 document.getElementById('home').onclick=()=>{camera.position.set(24,27,31);controls.target.set(0,0,0);controls.update()};
+document.getElementById('speed').onclick=e=>{simulationSpeed=simulationSpeed===6?12:simulationSpeed===12?20:6;e.target.textContent='Kelajuan: '+simulationSpeed+'x'};
 let showLabels=true;document.getElementById('labels').onclick=e=>{showLabels=!showLabels;labelSprites.forEach(s=>s.visible=showLabels);e.target.textContent='Label: '+(showLabels?'ON':'OFF')};
 document.getElementById('panelToggle').onclick=()=>{const p=document.querySelector('.panel');p.style.display=p.style.display==='none'?'block':'none'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;updateResidentAI(dt,t);updateConstruction(dt,t);controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);const realDt=Math.min(clock.getDelta(),.05),dt=realDt*simulationSpeed,t=clock.elapsedTime;updateResidentAI(dt,t);updateConstruction(dt,t);updateCivilization(dt);controls.update();renderer.render(scene,camera)}animate();
 </script>
 </body></html>
