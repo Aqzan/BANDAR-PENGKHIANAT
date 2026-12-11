@@ -1,6 +1,6 @@
 # EARTHFORGE — 3D God Simulator
 
-## Build 006 — Personal God Mode (in progress)
+## Build 007 — Kelantan World View (in progress)
 
 ### Implemented
 - Interactive 3D Earth globe and Southeast Asia selection.
@@ -15,7 +15,10 @@
 - Empty world state: no humans, animals, settlements, kingdoms, or civilizations.
 
 ### Current limitations
-- Current first playable area: local terrain around Kelantan, Malaysia. Country selection for other regions remains an approximate location preview.
+- First playable area is centered on Kota Bharu, Kelantan (approximately 6.125°N, 102.24°E).
+- Terrain elevation is combined with real satellite imagery tiles at zoom level 9 to show actual land use, coast, rivers, settlements and surrounding geography in the selected area.
+- The local preview covers a 3 × 3 tile area around central Kelantan; it is not the full state boundary or a complete high-resolution state map.
+- Other country choices remain approximate regional previews.
 - Added simple God Mode terrain tools: raise, lower, flatten, and smooth the terrain by click-and-drag.
 - Added local browser save/reset for edited terrain. Saves are device/browser-specific and are not cloud synced.
 - The selected area is a local preview, not a complete country map. National borders, continuous terrain streaming, and life simulation are not implemented yet.
