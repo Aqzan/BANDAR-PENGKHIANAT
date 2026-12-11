@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EARTHFORGE — Pekan Melor</title>
+<title>EARTHFORGE — Tapak Kosong Melor</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 :root{color-scheme:dark;--ink:#eff8ee;--muted:#b9c9b6;--panel:#17251feF;--line:#ffffff24;--lime:#c8ef9b}
@@ -22,8 +22,8 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 </head>
 <body>
 <div id="scene"></div>
-<div id="top"><div class="brand">EARTHFORGE<small>PEKAN MELOR · KELANTAN</small></div><div class="status"><b>BUILD 008</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
-<section class="panel"><div class="eyebrow">DUNIA PERTAMA</div><h1>Pekan Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Bangunan, kawasan pekan dan penduduk tempatan menghidupkan suasana. Tiada haiwan buat masa ini.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
+<div id="top"><div class="brand">EARTHFORGE<small>MELOR · TAPAK KOSONG</small></div><div class="status"><b>BUILD 008</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
+<section class="panel"><div class="eyebrow">TAPAK PEMBINAAN</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Tapak tanah dan rangkaian jalan berdasarkan imej rujukan. Penduduk bergerak secara autonomi. Tiada bangunan atau haiwan buat masa ini.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
 <div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
 <script type="module">
@@ -103,26 +103,25 @@ mappedRoad([[1150,-5],[1130,95],[1120,180],[1110,270],[1135,360],[1180,445],[122
  [[580,400],[610,445],[650,470]],[[740,390],[770,430],[810,455]],[[1200,170],[1250,205],[1300,230]],
  [[1300,240],[1340,280],[1400,290]],[[1420,330],[1470,360],[1530,365]]
 ].forEach(p=>mappedRoad(p,.2));
-// Kemudahan yang jelas kelihatan pada peta rujukan sahaja; kedudukan bangunan masih anggaran.
-building('Mee Celup Bonda Din',mapX(330),mapZ(238),2.2,1.8,1.15,'#e6d6bd','#a85f43','shop','Kedai makan yang dilabel pada imej rujukan.');
-building('Ninso Melor',mapX(380),mapZ(310),2.5,2,1.25,'#e5dfd0','#4d8790','shop','Premis Ninso yang dilabel pada imej rujukan.');
-building('Sekolah Kebangsaan Bechah Keranji',mapX(680),mapZ(220),3.8,3.1,1.65,'#e8e3d0','#b65e48','school','Sekolah yang ditandakan pada imej rujukan.');
-building('Dewan Badminton Haslina',mapX(715),mapZ(282),2.5,2.2,1.2,'#d8dfd1','#557b70','office','Dewan badminton yang ditandakan pada imej rujukan.');
-building('Perodua Nasrom B&P',mapX(420),mapZ(435),2.6,2.2,1.25,'#d8e0df','#557b82','shop','Premis automotif yang ditandakan pada imej rujukan.');
-building('Sekolah Menengah Kebangsaan Padang Kala',mapX(460),mapZ(520),4.2,3.3,1.7,'#e7e1d0','#9c5949','school','Sekolah yang ditandakan pada imej rujukan.');
-building('Desa Taqwa, Bechah Mulong',mapX(1250),mapZ(225),3.0,2.8,1.45,'#e8e1d1','#8c765a','mosque','Lokasi Desa Taqwa yang ditandakan pada imej rujukan.');
-building('JP Auto Spray',mapX(1125),mapZ(12),2.4,2,1.2,'#d9ded8','#657b78','shop','Premis automotif yang ditandakan pada imej rujukan.');
+// Semua tapak bangunan dikosongkan. Tiada rumah, kedai atau struktur kekal.
 /* Dense low-rise neighbourhood fabric. */
 let seed=1;
-// Rumah bertompok di barat dan tengah peta; timur dibiarkan lebih lapang seperti imej satelit.
-for(let i=0;i<205;i++){
+// Tapak kosong ditandakan sebagai lot tanah tanpa sebarang bangunan.
+const lotMat=mat('#91b77e'),lotEdge=mat('#b5c994');
+function emptyLot(x,z,w,d,angle=0){
+ const g=new THREE.Group();g.position.set(x,.012,z);g.rotation.y=angle;town.add(g);
+ const pad=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lotMat);pad.rotation.x=-Math.PI/2;pad.position.y=.006;pad.material=lotMat;g.add(pad);
+ const border=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,.015,d)),new THREE.LineBasicMaterial({color:'#d0d8a9',transparent:true,opacity:.65}));
+ border.position.y=.025;g.add(border);
+}
+for(let i=0;i<145;i++){
  const x=-38+((i*47)%1040)/1040*57;
  const z=-14+((i*83)%610)/610*28;
  const px=(x+40)/80*1685;
- if((px>1020&&((i%5)!==0)) || (px>1200&&i%4!==0))continue;
- const nearRoad=Math.sin(i*12.9898)*Math.cos(i*4.1414);
- const jx=x+nearRoad*.8,jz=z+Math.cos(i*8.17)*.7;
- if(i%9===0)smallShop(jx,jz,seed);else house(jx,jz,seed);seed++;
+ if(px>1020&&(i%5)!==0)continue;
+ if(px>1200&&i%4!==0)continue;
+ emptyLot(x+Math.sin(i*12.9898)*.35,z+Math.cos(i*8.17)*.35,.9+(i%4)*.35,.8+(i%3)*.3,(i%5)*.08);
+ seed++;
 }
 /* Paddy plots and village green at the edge of town. */
 field(24,-7,14,11);field(31,8,12,9);field(15,12,9,7);
