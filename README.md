@@ -1,31 +1,29 @@
 # EARTHFORGE — Living World Prototype
 
-## Build 017 — Basic Resident Needs
+## Build 018 — Autonomous Resource Gathering
 
 ### Implemented
-- Male residents receive randomly shuffled male names; female residents receive randomly shuffled female names.
-- A winding river and clusters of trees are present in the grassy world.
-- Residents have basic autonomous routines: walking, resting, socializing and construction work.
-- Three houses are built in stages by assigned residents; completed houses include an interior floor and doorway.
-- Residents can visit completed houses and spend a short time inside.
-- Basic collision checks prevent residents from passing through tree trunks and completed house walls.
-- Added three simple needs that change over time: hunger, energy and social interaction.
-- When hunger becomes high, residents pause for a short eating action; when energy becomes low, they pause to rest.
-- Residents can satisfy social need through brief conversations when they meet.
-- Click a resident to inspect their name, gender, current activity and need levels.
+- Residents have basic hunger, energy and social needs.
+- Residents pause for eating when they have food, rest when energy is low, and socialize when they meet.
+- Residents autonomously walk to nearby trees and gather wood.
+- Berry bushes provide food; hungry residents seek available bushes when their food supply runs out.
+- Trees and berry bushes regrow after harvesting.
+- Each resident has a simple personal wood and food inventory.
+- Click a resident to inspect their needs, current activity and inventory.
+- The world information panel shows total resident wood and food stocks.
+- Residents retain gender-specific random names, floating labels, basic house visits and simple collision with trees and completed house walls.
 
 ### Prototype limitations
-- Eating and resting are currently simulated with short actions and visual indicators; there is no food inventory, kitchen, bed or resource production yet.
-- Social need is reduced by nearby conversations; there are no persistent friendships or family relationships yet.
-- House construction is still scripted to three fixed sites and assigned workers. Residents do not yet gather actual building materials or choose new settlement locations.
-- This is a lightweight rule-based simulation, not genuine consciousness or advanced life simulation.
-- House entry/exit, collision and navigation are simple prototype behaviours; robust pathfinding and physics are not yet implemented.
-- The river and trees are starter environment objects, not a geographically accurate map.
+- Gathering is a lightweight timed interaction; chopping tools, carried-resource animations, storage buildings and a real construction material economy are not implemented yet.
+- Food is represented by collectible berries; there is no cooking, farming or food spoilage.
+- The three house construction sites remain scripted and do not yet consume the wood residents collect.
+- Residents use simple rule-based behaviours, not genuine consciousness, complex planning or advanced pathfinding.
+- House entry/exit and collision are still basic prototype behaviours.
 
 ### Controls
 - Drag: orbit camera
 - Mouse wheel: zoom
-- Click a resident: inspect their needs and activity
+- Click a resident: inspect needs, activity and inventory
 - Bottom buttons: reset camera, toggle labels, hide information panel
 
 ### Run
