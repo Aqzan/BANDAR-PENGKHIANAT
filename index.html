@@ -16,6 +16,7 @@
 .eyebrow{color:var(--mint);font-size:9px;letter-spacing:.2em;font-weight:900}.panel h1{font-size:25px;line-height:1.05;margin:9px 0}.panel p{font-size:12px;line-height:1.55;color:#b5c4cc;margin:8px 0 14px}
 button{font:inherit;cursor:pointer;border:1px solid #ffffff24;border-radius:10px;padding:10px 12px;color:#eff8f3;background:#18332d;font-size:11px;font-weight:800}button.primary{background:var(--mint);color:#0a2118;border-color:transparent}button:disabled{opacity:.4;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap}
 #bottom{position:fixed;z-index:3;bottom:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.bottom{border-radius:12px;padding:10px 13px;font-size:10px;color:#b9c8cf;max-width:min(560px,70vw)}.bottom b{color:#fff}
+#terrainTools{display:none;margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}#terrainTools .toolrow{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}#terrainTools button{padding:8px 9px;font-size:10px}#terrainTools input{width:100%;accent-color:var(--mint)}#terrainTools .readout{display:flex;justify-content:space-between;color:#a9bbc4;font-size:10px;margin-top:5px}
 #notice{position:fixed;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);background:#142b31;border:1px solid #8dc9b755;border-radius:12px;padding:10px 14px;font-size:11px;color:#dff7eb;display:none}
 #back{display:none}#loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#071018;transition:opacity .5s}.loader{font-size:11px;letter-spacing:.22em;color:var(--mint);text-align:center}.orb{width:38px;height:38px;border:2px solid #294b43;border-top-color:var(--mint);border-radius:50%;margin:0 auto 15px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:700px){.panel{top:auto;bottom:78px}.status{font-size:9px}.bottom{font-size:9px}.brand{font-size:10px}}
@@ -24,7 +25,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff24;border-radius:10px
 <body>
 <div id="scene"></div>
 <div id="loading"><div class="loader"><div class="orb"></div>MEMUATKAN BUMI 3D</div></div>
-<div id="top"><div class="brand">EARTHFORGE<small>3D GOD SIMULATOR · BUILD 002</small></div><div class="status"><b id="modeLabel">GLOBE VIEW</b><br>ASIA TENGGARA · DUNIA KOSONG</div></div>
+<div id="top"><div class="brand">EARTHFORGE<small>3D GOD SIMULATOR · BUILD 003</small></div><div class="status"><b id="modeLabel">GLOBE VIEW</b><br>ASIA TENGGARA · DUNIA KOSONG</div></div>
 <section class="panel">
 <div class="eyebrow" id="eyebrow">EARTH FOUNDATION</div>
 <h1 id="heading">Bumi menanti penciptanya.</h1>
@@ -34,7 +35,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff24;border-radius:10px
 <button id="resetView">RESET KAMERA</button>
 <button id="back">KEMBALI KE GLOBE</button>
 </div>
-<p style="font-size:10px;color:#8ea5b0;margin:13px 0 0">Kawalan: seret tetikus untuk putar · roda tetikus untuk zum.</p>
+<div id="terrainTools"><div class="eyebrow">TERRAIN LAB · BUILD 003</div><div class="toolrow"><button id="elevationMode" class="primary">KETINGGIAN</button><button id="slopeMode">CERUN</button><button id="wireMode">WIREFRAME: OFF</button></div><label for="verticalScale" style="font-size:10px;color:#b5c4cc">PENGUATAN BENTUK MUKA BUMI</label><input id="verticalScale" type="range" min="0.5" max="4" step="0.1" value="1"><div class="readout"><span>Relief</span><b id="scaleValue">1.0×</b></div><p id="terrainStats" style="font-size:10px;color:#8ea5b0;margin:8px 0 0">Menunggu data elevasi…</p></div><p style="font-size:10px;color:#8ea5b0;margin:13px 0 0">Kawalan: seret tetikus untuk putar · roda tetikus untuk zum.</p>
 </section>
 <div id="bottom"><div class="bottom"><b>STATUS DUNIA:</b> Kosong daripada kehidupan. Geografi dipaparkan sebagai asas dunia; simulasi makhluk belum diaktifkan.</div><div class="bottom">TERRAIN: TERRARIUM ELEVATION TILES</div></div>
 <div id="notice"></div>
@@ -61,9 +62,9 @@ const regionMarker=new THREE.Mesh(new THREE.SphereGeometry(1.012,48,32),new THRE
 function latLon(lat,lon,r=1.022){const p=THREE.MathUtils.degToRad(90-lat),t=THREE.MathUtils.degToRad(lon+180);return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t));}
 const pin=new THREE.Mesh(new THREE.SphereGeometry(.025,16,12),new THREE.MeshBasicMaterial({color:0x9cf0c5}));pin.position.copy(latLon(8,118,1.025));globeGroup.add(pin);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.035,.045,48),new THREE.MeshBasicMaterial({color:0x9cf0c5,side:THREE.DoubleSide}));ring.position.copy(pin.position.clone().multiplyScalar(1.003));ring.lookAt(0,0,0);globeGroup.add(ring);
-let surface=null,mode='globe',surfaceControls=null;
+let surface=null,mode='globe',surfaceControls=null,terrainMesh=null,terrainBaseColors=null,terrainMode='elevation',terrainWireframe=false;
 function notify(msg){const n=document.querySelector('#notice');n.textContent=msg;n.style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>n.style.display='none',3500)}
-function setText(which){document.querySelector('#modeLabel').textContent=which==='globe'?'GLOBE VIEW':'SURFACE VIEW';document.querySelector('#eyebrow').textContent=which==='globe'?'EARTH FOUNDATION':'ASIA TENGGARA · ELEVATION TERRAIN';document.querySelector('#heading').textContent=which==='globe'?'Bumi menanti penciptanya.':'Asia Tenggara — kawasan pertama.';document.querySelector('#description').textContent=which==='globe'?'Terokai globe 3D dan pilih Asia Tenggara sebagai kawasan simulasi pertama. Tiada manusia, haiwan atau tamadun diwujudkan.':'Terrain kini dibina daripada data elevasi Terrarium. Gunung dan lembah mempunyai ketinggian geometri sebenar pada resolusi pratonton seimbang; streaming LOD dan batimetri terperinci akan datang.';document.querySelector('#enterRegion').style.display=which==='globe'?'inline-block':'none';document.querySelector('#back').style.display=which==='surface'?'inline-block':'none';}
+function setText(which){document.querySelector('#modeLabel').textContent=which==='globe'?'GLOBE VIEW':'SURFACE VIEW';document.querySelector('#eyebrow').textContent=which==='globe'?'EARTH FOUNDATION':'ASIA TENGGARA · ELEVATION TERRAIN';document.querySelector('#heading').textContent=which==='globe'?'Bumi menanti penciptanya.':'Asia Tenggara — kawasan pertama.';document.querySelector('#description').textContent=which==='globe'?'Terokai globe 3D dan pilih Asia Tenggara sebagai kawasan simulasi pertama. Tiada manusia, haiwan atau tamadun diwujudkan.':'Terrain kini dibina daripada data elevasi Terrarium. Gunung dan lembah mempunyai ketinggian geometri sebenar pada resolusi pratonton seimbang; streaming LOD dan batimetri terperinci akan datang.';document.querySelector('#enterRegion').style.display=which==='globe'?'inline-block':'none';document.querySelector('#back').style.display=which==='surface'?'inline-block':'none';document.querySelector('#terrainTools').style.display=which==='surface'?'block':'none';}
 
 // Terrarium DEM tiles: zoom 4, 3 columns x 4 rows. Regional envelope is approximately
 // 90E–157.5E and 31.95N–21.94S. 128px per tile keeps this balanced for browser GPUs.
@@ -123,7 +124,7 @@ async function makeSurface(){
   geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
   geo.setIndex(new THREE.BufferAttribute(indices,1));geo.computeVertexNormals();geo.computeBoundingSphere();
   const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0}));
-  terrain.position.y=0;terrain.castShadow=true;terrain.receiveShadow=true;surface.add(terrain);
+  terrain.position.y=0;terrain.castShadow=true;terrain.receiveShadow=true;surface.add(terrain);terrainMesh=terrain;terrainBaseColors=colors.slice();applyTerrainStyle();updateTerrainStats(width,height,pixels);
   const edges=new THREE.EdgesGeometry(new THREE.PlaneGeometry(5.5,4.32));
   const border=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x9ce4c4,transparent:true,opacity:.22}));
   border.rotation.x=-Math.PI/2;border.position.y=.006;surface.add(border);
@@ -138,8 +139,11 @@ async function makeSurface(){
  }
 }
 function enterSurface(){if(mode==='surface')return;mode='surface';globeGroup.visible=false;camera.position.set(0,3.7,5.8);camera.lookAt(0,0,0);controls.target.set(0,0,0);controls.minDistance=2.8;controls.maxDistance=11;controls.maxPolarAngle=Math.PI*.48;setText(mode);makeSurface();notify('Asia Tenggara dipilih. Memuatkan mesh elevasi 3D.');}
-function backGlobe(){if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});surface=null;}mode='globe';globeGroup.visible=true;camera.position.set(0,0,5.8);controls.target.set(0,0,0);controls.minDistance=1.8;controls.maxDistance=12;controls.maxPolarAngle=Math.PI;setText(mode);}
+function backGlobe(){if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});surface=null;terrainMesh=null;terrainBaseColors=null;}mode='globe';globeGroup.visible=true;camera.position.set(0,0,5.8);controls.target.set(0,0,0);controls.minDistance=1.8;controls.maxDistance=12;controls.maxPolarAngle=Math.PI;setText(mode);}
 document.querySelector('#enterRegion').addEventListener('click',enterSurface);document.querySelector('#back').addEventListener('click',backGlobe);
+function applyTerrainStyle(){if(!terrainMesh||!terrainBaseColors)return;const color=terrainMesh.geometry.attributes.color;const normal=terrainMesh.geometry.attributes.normal;if(terrainMode==='elevation'){color.array.set(terrainBaseColors);}else{for(let i=0;i<normal.count;i++){const slope=1-Math.max(0,normal.getY(i));let c;if(slope<.08)c=[.18,.42,.30];else if(slope<.2)c=[.48,.55,.28];else if(slope<.38)c=[.72,.48,.22];else c=[.72,.28,.20];color.setXYZ(i,c[0],c[1],c[2]);}}color.needsUpdate=true;terrainMesh.material.wireframe=terrainWireframe;document.querySelector('#elevationMode').classList.toggle('primary',terrainMode==='elevation');document.querySelector('#slopeMode').classList.toggle('primary',terrainMode==='slope');document.querySelector('#wireMode').textContent='WIREFRAME: '+(terrainWireframe?'ON':'OFF');}
+function updateTerrainStats(w,h,pixels){let min=Infinity,max=-Infinity;for(let i=0;i<pixels.length;i+=4){const e=Math.max(0,elevationFromRGB(pixels[i],pixels[i+1],pixels[i+2]));min=Math.min(min,e);max=Math.max(max,e);}document.querySelector('#terrainStats').textContent=w+' × '+h+' sampel · julat darat '+Math.round(min)+'–'+Math.round(max)+' m';}
+document.querySelector('#elevationMode').addEventListener('click',()=>{terrainMode='elevation';applyTerrainStyle()});document.querySelector('#slopeMode').addEventListener('click',()=>{terrainMode='slope';applyTerrainStyle()});document.querySelector('#wireMode').addEventListener('click',()=>{terrainWireframe=!terrainWireframe;applyTerrainStyle()});document.querySelector('#verticalScale').addEventListener('input',e=>{const v=Number(e.target.value);if(terrainMesh)terrainMesh.scale.y=v;document.querySelector('#scaleValue').textContent=v.toFixed(1)+'×';});
 document.querySelector('#resetView').addEventListener('click',()=>{if(mode==='globe'){camera.position.set(0,0,5.8);controls.target.set(0,0,0);}else{camera.position.set(0,3.7,5.8);controls.target.set(0,0,0);}controls.update();});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 renderer.domElement.addEventListener('dblclick',e=>{if(mode!=='globe')return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);if(raycaster.intersectObject(earth).length)enterSurface();});
