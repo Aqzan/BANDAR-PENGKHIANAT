@@ -92,20 +92,29 @@ function makeResident(name,gender,x,z,shirtIndex,skinIndex,scale=1){
  }else{
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8,0,Math.PI*2,0,Math.PI/2),hair);cap.position.y=1.68;g.add(cap);
  }
- g.userData={name,gender,legs,leftArm,rightArm,phase:Math.random()*Math.PI*2};residents.push(g);return g;
+ const nameCanvas=document.createElement('canvas');nameCanvas.width=512;nameCanvas.height=128;
+ const nameCtx=nameCanvas.getContext('2d');nameCtx.fillStyle='rgba(24,39,30,.88)';nameCtx.beginPath();nameCtx.roundRect(8,12,496,104,24);nameCtx.fill();
+ nameCtx.strokeStyle='rgba(220,244,192,.8)';nameCtx.lineWidth=4;nameCtx.stroke();
+ nameCtx.fillStyle='#f3f8e9';nameCtx.font='bold 42px system-ui';nameCtx.textAlign='center';nameCtx.textBaseline='middle';nameCtx.fillText(name,256,66);
+ const nameTexture=new THREE.CanvasTexture(nameCanvas);nameTexture.colorSpace=THREE.SRGBColorSpace;
+ const nameTag=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTexture,transparent:true,depthTest:false}));
+ nameTag.position.set(0,2.05,0);nameTag.scale.set(2.5,.63,1);g.add(nameTag);
+ g.userData={name,gender,legs,leftArm,rightArm,nameTag,phase:Math.random()*Math.PI*2};residents.push(g);return g;
 }
+const randomResidentNames=['Aiman','Haziq','Aqil','Danish','Irfan','Amir','Hakim','Faris','Adam','Naufal','Alya','Nurul','Aisyah','Sofea','Hana','Balqis','Amira','Maisarah','Izzah','Qistina'];
+const shuffledNames=[...randomResidentNames].sort(()=>Math.random()-.5);
 [
- ['Penduduk lelaki','lelaki',-2.2,-2.1,0,0,1],
- ['Penduduk wanita','wanita',-1.1,-2.5,2,2,1],
- ['Peniaga lelaki','lelaki',3.8,-1.1,1,1,1.03],
- ['Penduduk wanita','wanita',5.1,-1.2,4,1,.98],
- ['Pelajar lelaki','lelaki',10.3,5.8,2,0,.94],
- ['Pelajar wanita','wanita',11.4,5.7,3,2,.94],
- ['Penduduk lelaki','lelaki',-9.2,7.5,5,3,1],
- ['Penduduk wanita','wanita',-10.1,7.1,0,1,1],
- ['Penduduk lelaki','lelaki',1.8,7.5,3,2,1],
- ['Penduduk wanita','wanita',2.8,7.8,1,0,1]
-].forEach(a=>makeResident(...a));
+ ['lelaki',-2.2,-2.1,0,0,1],
+ ['wanita',-1.1,-2.5,2,2,1],
+ ['lelaki',3.8,-1.1,1,1,1.03],
+ ['wanita',5.1,-1.2,4,1,.98],
+ ['lelaki',10.3,5.8,2,0,.94],
+ ['wanita',11.4,5.7,3,2,.94],
+ ['lelaki',-9.2,7.5,5,3,1],
+ ['wanita',-10.1,7.1,0,1,1],
+ ['lelaki',1.8,7.5,3,2,1],
+ ['wanita',2.8,7.8,1,0,1]
+].forEach((a,i)=>makeResident(shuffledNames[i],a[0],...a.slice(1)));
 
 /* Autonomi asas: penduduk memilih destinasi, berjalan di rangkaian laluan pekan,
    berehat, dan berhenti berbual apabila terserempak. */
