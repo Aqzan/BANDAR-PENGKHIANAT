@@ -140,6 +140,16 @@ residents.forEach((p,i)=>{
  const d=p.userData;d.role=i===4||i===5?'pelajar':i===2?'peniaga':'penduduk';
  d.node=nearestNode(p.position);d.state='idle';d.pause=1+Math.random()*3;d.goal=null;d.speed=.85+Math.random()*.28;
  d.phase=Math.random()*Math.PI*2;d.socialCooldown=0;
+  // Keperluan asas setiap penduduk (0 = puas, 100 = sangat perlu).
+  d.hunger=Math.random()*18;d.energy=75+Math.random()*25;d.socialNeed=25+Math.random()*25;
+  d.needAction='';d.needTimer=0;
+  const tagCanvas=document.createElement('canvas');tagCanvas.width=256;tagCanvas.height=96;
+  const tagCtx=tagCanvas.getContext('2d');tagCtx.fillStyle='rgba(20,35,27,.9)';tagCtx.beginPath();tagCtx.roundRect(8,8,240,80,24);tagCtx.fill();
+  tagCtx.font='bold 48px system-ui';tagCtx.textAlign='center';tagCtx.textBaseline='middle';tagCtx.fillStyle='#f4f4d5';tagCtx.fillText('',128,48);
+  const tagTex=new THREE.CanvasTexture(tagCanvas);
+  const activityTag=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex,transparent:true,depthTest:false}));
+  activityTag.position.set(0,2.65,0);activityTag.scale.set(1.0,.38,1);activityTag.visible=false;p.add(activityTag);
+  d.activityTag=activityTag;d.tagCtx=tagCtx;d.tagTex=tagTex;
 });
 function updateResidentAI(dt,t){
  // Penduduk yang mempunyai rumah boleh masuk melalui pintu, berehat di dalam, kemudian keluar.
@@ -162,6 +172,35 @@ function updateResidentAI(dt,t){
  for(let i=0;i<residents.length;i++){
   const p=residents[i],d=p.userData;
   d.socialCooldown=Math.max(0,d.socialCooldown-dt);
+  // Keperluan meningkat perlahan-lahan sepanjang masa.
+  d.hunger=Math.min(100,d.hunger+dt*.72);
+  d.energy=Math.max(0,d.energy-dt*.38);
+  d.socialNeed=Math.min(100,d.socialNeed+dt*.24);
+  if(d.needAction){
+   d.needTimer-=dt;
+   if(d.needAction==='makan')d.hunger=Math.max(0,d.hunger-dt*24);
+   if(d.needAction==='rehat')d.energy=Math.min(100,d.energy+dt*18);
+   if(d.needAction==='bergaul')d.socialNeed=Math.max(0,d.socialNeed-dt*20);
+   d.activityTag.visible=true;
+   if(d.needTimer<=0){
+    d.needAction='';d.activityTag.visible=false;d.state='idle';d.pause=1+Math.random()*2;
+   }
+   p.position.y=Math.sin(t*2+d.phase)*.012;
+   continue;
+  }
+  // Penduduk berhenti untuk memenuhi keperluan apabila sudah mendesak.
+  if(d.hunger>78&&d.state!=='building'){
+   d.needAction='makan';d.needTimer=4+Math.random()*2;d.tagCtx.clearRect(0,0,256,96);
+   d.tagCtx.fillStyle='rgba(20,35,27,.9)';d.tagCtx.beginPath();d.tagCtx.roundRect(8,8,240,80,24);d.tagCtx.fill();
+   d.tagCtx.font='bold 48px system-ui';d.tagCtx.textAlign='center';d.tagCtx.textBaseline='middle';d.tagCtx.fillStyle='#f4f4d5';d.tagCtx.fillText('🍎',128,48);d.tagTex.needsUpdate=true;
+   d.state='idle';d.goal=null;continue;
+  }
+  if(d.energy<22&&d.state!=='building'){
+   d.needAction='rehat';d.needTimer=5+Math.random()*3;d.tagCtx.clearRect(0,0,256,96);
+   d.tagCtx.fillStyle='rgba(20,35,27,.9)';d.tagCtx.beginPath();d.tagCtx.roundRect(8,8,240,80,24);d.tagCtx.fill();
+   d.tagCtx.font='bold 48px system-ui';d.tagCtx.textAlign='center';d.tagCtx.textBaseline='middle';d.tagCtx.fillStyle='#f4f4d5';d.tagCtx.fillText('💤',128,48);d.tagTex.needsUpdate=true;
+   d.state='idle';d.goal=null;continue;
+  }
   if(d.state==='walk'&&d.goal){
    const dx=d.goal.x-p.position.x,dz=d.goal.z-p.position.z,dist=Math.hypot(dx,dz);
    if(dist<.45){d.state='idle';d.pause=2+Math.random()*5;d.goal=null;d.legs.forEach(l=>l.rotation.x=0);continue}
@@ -199,7 +238,9 @@ function updateResidentAI(dt,t){
   if(da.socialCooldown>0||db.socialCooldown>0||da.state!=='idle'||db.state!=='idle')continue;
   const dist=a.position.distanceTo(b.position);
   if(dist<1.15&&Math.random()<.012){
-   da.state='social';db.state='social';da.pause=3+Math.random()*3;db.pause=da.pause;
+   da.state='social';db.state='social';da.needAction='bergaul';db.needAction='bergaul';da.needTimer=db.needTimer=3.5;da.activityTag.visible=db.activityTag.visible=true;
+   for(const person of [a,b]){const u=person.userData;u.tagCtx.clearRect(0,0,256,96);u.tagCtx.fillStyle='rgba(20,35,27,.9)';u.tagCtx.beginPath();u.tagCtx.roundRect(8,8,240,80,24);u.tagCtx.fill();u.tagCtx.font='bold 48px system-ui';u.tagCtx.textAlign='center';u.tagCtx.textBaseline='middle';u.tagCtx.fillStyle='#f4f4d5';u.tagCtx.fillText('💬',128,48);u.tagTex.needsUpdate=true;}
+   da.pause=3+Math.random()*3;db.pause=da.pause;
    da.socialCooldown=db.socialCooldown=8;
    a.rotation.y=Math.atan2(b.position.x-a.position.x,b.position.z-a.position.z);
    b.rotation.y=Math.atan2(a.position.x-b.position.x,a.position.z-b.position.z);
@@ -292,7 +333,17 @@ for(let i=0;i<36;i++){
  addTree(x,z,.75+(i%4)*.12);
 }
 
-const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(pickables,false);if(hits.length){const g=hits[0].object.userData.parentBuilding;const box=document.getElementById('detail');box.dataset.userSelected='1';box.innerHTML='<b>'+g.userData.name+'</b><br>'+g.userData.desc;}});
+const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{
+ mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(mouse,camera);
+ const people=raycaster.intersectObjects(residents,true);
+ if(people.length){let obj=people[0].object;while(obj&&!obj.userData.name)obj=obj.parent;
+  if(obj&&obj.userData.name){const d=obj.userData;const box=document.getElementById('detail');box.dataset.userSelected='1';
+   box.innerHTML='<b>'+d.name+'</b> · '+d.gender+'<br>Aktiviti: '+(d.needAction||d.state||'berehat')+'<br>🍎 Lapar: '+Math.round(d.hunger)+'% · ⚡ Tenaga: '+Math.round(d.energy)+'%<br>💬 Sosial: '+Math.round(d.socialNeed)+'%';
+   return;
+  }
+ }
+ const hits=raycaster.intersectObjects(pickables,false);if(hits.length){const g=hits[0].object.userData.parentBuilding;const box=document.getElementById('detail');box.dataset.userSelected='1';box.innerHTML='<b>'+g.userData.name+'</b><br>'+g.userData.desc;}
+});
 document.getElementById('home').onclick=()=>{camera.position.set(24,27,31);controls.target.set(0,0,0);controls.update()};
 let showLabels=true;document.getElementById('labels').onclick=e=>{showLabels=!showLabels;labelSprites.forEach(s=>s.visible=showLabels);e.target.textContent='Label: '+(showLabels?'ON':'OFF')};
 document.getElementById('panelToggle').onclick=()=>{const p=document.querySelector('.panel');p.style.display=p.style.display==='none'?'block':'none'};
