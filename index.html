@@ -142,13 +142,45 @@ residents.forEach((p,i)=>{
  d.phase=Math.random()*Math.PI*2;d.socialCooldown=0;
 });
 function updateResidentAI(dt,t){
+ // Penduduk yang mempunyai rumah boleh masuk melalui pintu, berehat di dalam, kemudian keluar.
+ for(const p of residents){
+  const d=p.userData;
+  if(d.insideHouse){
+   d.homeTimer-=dt;
+   if(d.homeTimer<=0){
+    const h=d.insideHouse;p.position.set(h.x,h.y||0,h.z+2.1);d.insideHouse=null;d.state='idle';d.pause=2;
+   }
+  }else if(!d.homeVisitCooldown||d.homeVisitCooldown<=0){
+   const home=constructionSites.find(s=>s.progress>=.98&&!s.occupied);
+   if(home&&Math.random()<.0015){
+    const dx=home.x-p.position.x,dz=home.z+2-p.position.z,dist=Math.hypot(dx,dz);
+    if(dist<1.2){d.insideHouse=home;d.homeTimer=5+Math.random()*8;d.state='inside';home.occupied=true;d.homeVisitCooldown=25;}
+    else{d.goal=new THREE.Vector3(home.x,.02,home.z+2);d.state='walk';d.goalHome=home;}
+   }
+  }else d.homeVisitCooldown-=dt;
+ }
  for(let i=0;i<residents.length;i++){
   const p=residents[i],d=p.userData;
   d.socialCooldown=Math.max(0,d.socialCooldown-dt);
   if(d.state==='walk'&&d.goal){
    const dx=d.goal.x-p.position.x,dz=d.goal.z-p.position.z,dist=Math.hypot(dx,dz);
    if(dist<.45){d.state='idle';d.pause=2+Math.random()*5;d.goal=null;d.legs.forEach(l=>l.rotation.x=0);continue}
-   const step=Math.min(dist,d.speed*dt);p.position.x+=dx/dist*step;p.position.z+=dz/dist*step;
+   const step=Math.min(dist,d.speed*dt);
+   const nx=p.position.x+dx/dist*step,nz=p.position.z+dz/dist*step;
+   let blocked=false;
+   // Collision ringkas dengan rumah siap: dinding menghalang, pintu hadapan dibiarkan terbuka.
+   for(const site of constructionSites){
+    if(site.progress<.98)continue;
+    const rx=nx-site.x,rz=nz-site.z;
+    if(Math.abs(rx)<1.95&&Math.abs(rz)<1.7){
+     const atDoor=Math.abs(rx)<.52&&rz>1.25&&rz<2.25;
+     if(!atDoor&&!d.insideHouse)blocked=true;
+    }
+   }
+   // Pokok dan tebing sungai menjadi halangan fizikal.
+   for(const obj of natureObstacles){if(Math.hypot(nx-obj.x,nz-obj.z)<obj.r)blocked=true;}
+   if(!blocked){p.position.x=nx;p.position.z=nz;}
+   else{d.state='idle';d.goal=null;d.pause=.8+Math.random()*1.5;}
    p.rotation.y=Math.atan2(dx,dz);
    const stride=Math.sin(t*8+d.phase);d.legs[0].rotation.x=stride*.48;d.legs[1].rotation.x=-stride*.48;
    d.leftArm.rotation.x=-stride*.28;d.rightArm.rotation.x=stride*.28;
@@ -245,8 +277,10 @@ const riverCurve=new THREE.CatmullRomCurve3([
 const riverMesh=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,120,1.15,8,false),riverMat);riverMesh.scale.y=.035;riverMesh.position.y=.01;town.add(riverMesh);
 const riverBankMat=mat('#a2b987');
 const bank1=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,120,1.48,8,false),riverBankMat);bank1.scale.y=.025;bank1.position.y=-.005;town.add(bank1);
+const natureObstacles=[];
 function addTree(x,z,s=1){
  const treeGroup=new THREE.Group();treeGroup.position.set(x,0,z);treeGroup.scale.setScalar(s);town.add(treeGroup);
+ natureObstacles.push({x,z,r:.72*s});
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,1.25,7),mat('#76533b'));trunk.position.y=.62;trunk.castShadow=true;treeGroup.add(trunk);
  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.85,1),mat(['#4d8950','#609b57','#78a95d'][Math.floor(Math.random()*3)]));crown.position.y=1.65;crown.scale.set(1,1.1,1);crown.castShadow=true;treeGroup.add(crown);
  return treeGroup;
