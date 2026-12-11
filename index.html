@@ -104,14 +104,14 @@ mappedRoad([[1150,-5],[1130,95],[1120,180],[1110,270],[1135,360],[1180,445],[122
  [[1300,240],[1340,280],[1400,290]],[[1420,330],[1470,360],[1530,365]]
 ].forEach(p=>mappedRoad(p,.2));
 // Kemudahan yang jelas kelihatan pada peta rujukan sahaja; kedudukan bangunan masih anggaran.
-building('Mee Celup Bonda Din',330-842,238-327,2.2,1.8,1.15,'#e6d6bd','#a85f43','shop','Kedai makan yang dilabel pada imej rujukan.');
-building('Ninso Melor',380-842,310-327,2.5,2,1.25,'#e5dfd0','#4d8790','shop','Premis Ninso yang dilabel pada imej rujukan.');
-building('Sekolah Kebangsaan Bechah Keranji',680-842,220-327,3.8,3.1,1.65,'#e8e3d0','#b65e48','school','Sekolah yang ditandakan pada imej rujukan.');
-building('Dewan Badminton Haslina',715-842,282-327,2.5,2.2,1.2,'#d8dfd1','#557b70','office','Dewan badminton yang ditandakan pada imej rujukan.');
-building('Perodua Nasrom B&P',420-842,435-327,2.6,2.2,1.25,'#d8e0df','#557b82','shop','Premis automotif yang ditandakan pada imej rujukan.');
-building('Sekolah Menengah Kebangsaan Padang Kala',460-842,520-327,4.2,3.3,1.7,'#e7e1d0','#9c5949','school','Sekolah yang ditandakan pada imej rujukan.');
-building('Desa Taqwa, Bechah Mulong',1250-842,225-327,3.0,2.8,1.45,'#e8e1d1','#8c765a','mosque','Lokasi Desa Taqwa yang ditandakan pada imej rujukan.');
-building('JP Auto Spray',1125-842,12-327,2.4,2,1.2,'#d9ded8','#657b78','shop','Premis automotif yang ditandakan pada imej rujukan.');
+building('Mee Celup Bonda Din',mapX(330),mapZ(238),2.2,1.8,1.15,'#e6d6bd','#a85f43','shop','Kedai makan yang dilabel pada imej rujukan.');
+building('Ninso Melor',mapX(380),mapZ(310),2.5,2,1.25,'#e5dfd0','#4d8790','shop','Premis Ninso yang dilabel pada imej rujukan.');
+building('Sekolah Kebangsaan Bechah Keranji',mapX(680),mapZ(220),3.8,3.1,1.65,'#e8e3d0','#b65e48','school','Sekolah yang ditandakan pada imej rujukan.');
+building('Dewan Badminton Haslina',mapX(715),mapZ(282),2.5,2.2,1.2,'#d8dfd1','#557b70','office','Dewan badminton yang ditandakan pada imej rujukan.');
+building('Perodua Nasrom B&P',mapX(420),mapZ(435),2.6,2.2,1.25,'#d8e0df','#557b82','shop','Premis automotif yang ditandakan pada imej rujukan.');
+building('Sekolah Menengah Kebangsaan Padang Kala',mapX(460),mapZ(520),4.2,3.3,1.7,'#e7e1d0','#9c5949','school','Sekolah yang ditandakan pada imej rujukan.');
+building('Desa Taqwa, Bechah Mulong',mapX(1250),mapZ(225),3.0,2.8,1.45,'#e8e1d1','#8c765a','mosque','Lokasi Desa Taqwa yang ditandakan pada imej rujukan.');
+building('JP Auto Spray',mapX(1125),mapZ(12),2.4,2,1.2,'#d9ded8','#657b78','shop','Premis automotif yang ditandakan pada imej rujukan.');
 /* Dense low-rise neighbourhood fabric. */
 let seed=1;
 // Rumah bertompok di barat dan tengah peta; timur dibiarkan lebih lapang seperti imej satelit.
