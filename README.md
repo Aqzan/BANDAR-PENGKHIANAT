@@ -1,21 +1,20 @@
-# EARTHFORGE — Autonomous Settlement Sandbox
+# EARTHFORGE — Living World Prototype
 
-## Build 014 — Residents Build Their Own Town
+## Build 016 — Residents, Nature and Homes
 
-The world starts as a completely empty, flat grass field. Residents autonomously begin constructing a small settlement over time.
+### Implemented
+- Male residents receive randomly shuffled male names; female residents receive randomly shuffled female names.
+- A winding river and clusters of trees are present in the grassy world.
+- Residents have basic autonomous routines: walking, resting, socializing and construction work.
+- Houses are built in stages and include an interior floor and a doorway.
+- Residents can visit completed houses and spend a short time inside.
+- Basic collision checks prevent residents from passing through tree trunks and completed house walls; the doorway remains an opening.
 
-### Included
-- Plain flat grass field at the start.
-- Ten stylized male and female residents.
-- Residents walk around independently and can pause/socialize.
-- A basic autonomous construction system: selected residents walk to work sites and build three small houses in stages (foundation, frame, walls, roof).
-- Construction happens gradually after the world starts; no player placement is needed.
-
-### Current simulation limits
-- This is a first prototype of autonomous building, not a full economic simulation.
-- Materials are abstracted; residents do not yet visibly chop trees, mine stone, carry supplies, or operate tools.
-- Building placement and construction jobs are scripted for this prototype.
-- No roads, trees, rivers, farms, vehicles, animals or other environment props at the start.
+### Prototype limitations
+- This is a lightweight rule-based simulation, not genuine consciousness or advanced life simulation.
+- Residents do not yet have persistent family trees, detailed needs, jobs, inventories, memories or a complete economy.
+- House entry/exit and collision are simple prototype behaviours; complex pathfinding and robust collision physics are not yet implemented.
+- The river and trees are starter environment objects, not a geographically accurate map.
 
 ### Controls
 - Drag: orbit camera
