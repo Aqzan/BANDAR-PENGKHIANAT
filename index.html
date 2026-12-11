@@ -69,7 +69,7 @@ function createTraps(){
 function show(msg,d=2.3){$('toast').textContent=msg;$('toast').style.opacity=1;toastTimer=d}
 function damage(n,msg){if(dead)return;health=Math.max(0,health-n);$('health').style.width=health+'%';show(msg,2.7);if(health<=0)end(msg)}
 function end(reason){dead=true;$('dead').style.display='grid';$('cause').textContent=reason+' Bandar ini memang tak boleh dipercayai.';document.exitPointerLock?.()}
-function reset(){health=100;dead=false;elapsed=0;trapTimer=4;player.position.set(0,0,9);vel=0;for(let t of traps){t.position.copy(t.userData.home);t.rotation.set(0,0,0);t.userData.active=false}for(let c of world){c.position.copy(c.userData.home);c.rotation.set(0,0,0)}$('health').style.width='100%';$('dead').style.display='none';show('Baik. Kali ini jangan percaya lampu isyarat.',3)}
+function reset(){$('dead').querySelector('h1').textContent='ALAMAK.';health=100;dead=false;elapsed=0;trapTimer=4;player.position.set(0,0,9);vel=0;for(let t of traps){t.position.copy(t.userData.home);t.rotation.set(0,0,0);t.userData.active=false}for(let c of world){c.position.copy(c.userData.home);c.rotation.set(0,0,0)}$('health').style.width='100%';$('dead').style.display='none';show('Baik. Kali ini jangan percaya lampu isyarat.',3)}
 function activate(t){if(t.userData.active||dead)return;t.userData.active=true;let type=t.userData.type;
  if(type==='signal'){show('LAMPU HIJAU? BUKAN UNTUK KAU!');t.userData.target=player.position.x>0?-9:9}
  if(type==='car'){show('Kereta itu baru sahaja hidup sendiri. LARI!');t.userData.target=player.position.clone()}
@@ -85,7 +85,7 @@ function randomEvent(){let options=[
 ];options[Math.floor(Math.random()*options.length)]();trapTimer=5+Math.random()*7}
 function update(dt){
  if(!started||dead)return;elapsed+=dt;let forward=(keys.KeyW||touch.forward?1:0)-(keys.KeyS?1:0),side=(keys.KeyD||touch.right?1:0)-(keys.KeyA||touch.left?1:0);let running=keys.ShiftLeft||touch.run;let speed=running?13:8;let dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));let right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.length()>1)move.normalize();player.position.addScaledVector(move,speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-10.5,10.5);player.position.z=Math.min(12,player.position.z);player.position.z=Math.max(-cityEnd-6,player.position.z);
- camera.position.set(player.position.x+Math.sin(yaw)*.1,player.position.y+3.1,player.position.z+5.8);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ camera.position.set(player.position.x+Math.sin(yaw)*5.8,player.position.y+3.1,player.position.z+Math.cos(yaw)*5.8);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  // collision with traffic props / vehicles
  for(let c of world){if(c.userData.moving){let target=c.userData.target;let v=new THREE.Vector3(target.x-c.position.x,0,target.z-c.position.z);if(v.length()>.8){v.normalize();c.position.addScaledVector(v,dt*11);if(Math.abs(c.position.x-player.position.x)<2.3&&Math.abs(c.position.z-player.position.z)<2.7)damage(35,'KERETA ITU TAK ADA INSURANS UNTUK KAU!')}else{c.userData.moving=false;c.position.copy(c.userData.home)}}}
  for(let t of traps){let ty=t.userData.type;if(!t.userData.active&&player.position.distanceTo(new THREE.Vector3(t.position.x,0,t.position.z))<5)activate(t);
@@ -101,7 +101,7 @@ function update(dt){
  if(player.position.z<=-cityEnd){show('KAU BERJAYA! BANDAR KALAH KALI INI.',5);started=false;setTimeout(()=>{dead=true;$('dead').style.display='grid';$('dead').querySelector('h1').textContent='MENANG!';$('cause').textContent='Kau berjaya keluar. Bandar sedang merancang balas dendam.'},900)}
  renderer.render(scene,camera)
 }
-function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);update(dt);if(scene)renderer.render(scene,camera)}
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);update(dt)}
 function start(){if(!scene)makeCity();$('menu').style.display='none';$('hud').style.display='block';started=true;dead=false;clock=new THREE.Clock();show('Selamat datang. Jangan percaya apa-apa.',3);renderer.domElement.requestPointerLock?.();loop()}
 $('start').onclick=start;$('again').onclick=()=>{reset();$('dead').style.display='none';started=true;clock=new THREE.Clock();renderer.domElement.requestPointerLock?.()};
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')show('Kau menekan E. Tiada siapa minta bantuan.',1.5);if(e.code==='Escape')document.exitPointerLock?.()});addEventListener('keyup',e=>keys[e.code]=false);
