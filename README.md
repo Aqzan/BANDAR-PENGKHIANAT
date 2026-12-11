@@ -19,7 +19,8 @@ This build replaces the previous globe/terrain prototype with a direct 3D town s
   - Iman Square Melor
   - Shell, Petron and BSN
 - Free orbit camera, zoom, click-to-inspect building names, label toggle and panel toggle.
-- No humans, animals, vehicles, accounts, multiplayer or server systems.
+- Ten simple stylized residents (men and women) with different clothing and skin-tone variations; subtle idle/walking motion.
+- No animals, vehicles, accounts, multiplayer or server systems.
 
 ### Important accuracy note
 This is a first stylized reconstruction, not a surveyed 1:1 digital twin. Known facility names are grounded in public listings, but their relative parcel positions, building footprints, architecture and many generated houses/shops are approximate game-scene placements. The scene does not claim to reproduce every individual real building in Melor.
