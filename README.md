@@ -1,24 +1,25 @@
 # EARTHFORGE — Living World Prototype
 
-## Build 018 — Autonomous Resource Gathering
+## Build 019 — House Entry Behaviour Fix
 
 ### Implemented
-- Residents have basic hunger, energy and social needs.
-- Residents pause for eating when they have food, rest when energy is low, and socialize when they meet.
-- Residents autonomously walk to nearby trees and gather wood.
-- Berry bushes provide food; hungry residents seek available bushes when their food supply runs out.
-- Trees and berry bushes regrow after harvesting.
-- Each resident has a simple personal wood and food inventory.
-- Click a resident to inspect their needs, current activity and inventory.
-- The world information panel shows total resident wood and food stocks.
-- Residents retain gender-specific random names, floating labels, basic house visits and simple collision with trees and completed house walls.
+- Residents now receive a clear two-stage house destination: approach the front door, then walk through the doorway.
+- The collision corridor now leaves enough space for a resident to pass through the doorway and into the house.
+- Residents remain inside for a short visit, then exit through the front and release the house for another visitor.
+- Residents already inside are held in the indoor state instead of receiving a new wandering destination.
+
+### Existing systems retained
+- Basic hunger, energy and social needs.
+- Residents can eat from their food inventory, rest and socialize.
+- Residents can autonomously gather wood from trees and food from berry bushes.
+- Resources regrow and each resident has a simple wood/food inventory.
+- Click a resident to inspect needs, activity and inventory.
 
 ### Prototype limitations
-- Gathering is a lightweight timed interaction; chopping tools, carried-resource animations, storage buildings and a real construction material economy are not implemented yet.
-- Food is represented by collectible berries; there is no cooking, farming or food spoilage.
-- The three house construction sites remain scripted and do not yet consume the wood residents collect.
-- Residents use simple rule-based behaviours, not genuine consciousness, complex planning or advanced pathfinding.
-- House entry/exit and collision are still basic prototype behaviours.
+- House entry is a simple waypoint-based simulation; there is no full interior navigation or room-level behaviour.
+- House construction is still scripted to three fixed sites and does not yet consume gathered wood.
+- Gathering uses timed interactions without detailed tool or carrying animations.
+- Residents use rule-based behaviour, not genuine consciousness or advanced pathfinding.
 
 ### Controls
 - Drag: orbit camera
