@@ -154,7 +154,7 @@ residents.forEach((p,i)=>{
 
 /* Perancang laluan A*: watak mencari laluan alternatif, bukan terus melanggar halangan. */
 function routeBlocked(x,z,d){
- for(const o of natureObstacles) if(Math.hypot(x-o.x,z-o.z)<o.r+.38)return true;
+ for(const o of natureObstacles){const isTarget=d.resourceTarget&&o.x===d.resourceTarget.x&&o.z===d.resourceTarget.z;if(isTarget&&Math.hypot(x-o.x,z-o.z)<2)continue;if(Math.hypot(x-o.x,z-o.z)<o.r+.38)return true;}
  for(const h of constructionSites){
   if(h.progress<.98)continue;
   const rx=x-h.x,rz=z-h.z;
@@ -189,7 +189,7 @@ function planRoute(start,goal,d){
  path.reverse();path.push(goal.clone());
  // Kurangkan titik yang hampir segaris supaya pergerakan lebih lancar.
  const smooth=[];for(let i=0;i<path.length;i++){if(i===path.length-1||i===0){smooth.push(path[i]);continue;}const a=smooth[smooth.length-1],b=path[i],q=path[i+1];const cross=(b.x-a.x)*(q.z-b.z)-(b.z-a.z)*(q.x-b.x);if(Math.abs(cross)>.12)smooth.push(b);}
- if(path.length)smooth.push(path[path.length-1]);return smooth;
+ return smooth;
 }
 function setResidentGoal(p,goal){
  const d=p.userData;d.goal=goal.clone();d.route=planRoute(p.position,d.goal,d);d.routeGoal=d.goal.clone();d.state='walk';
