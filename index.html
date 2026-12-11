@@ -22,7 +22,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 </head>
 <body>
 <div id="scene"></div>
-<div id="top"><div class="brand">EARTHFORGE<small>DUNIA AUTONOMI · KAMPUNG KE MODEN</small></div><div class="status"><b>BUILD 021</b><br>WORLD: MELOR, MALAYSIA<br>ERA: KAMPUNG</div></div>
+<div id="top"><div class="brand">EARTHFORGE<small>DUNIA AUTONOMI · KELAHIRAN · KEMATIAN · KENDERAAN</small></div><div class="status"><b>BUILD 022</b><br>WORLD: MELOR, MALAYSIA<br>ERA: KAMPUNG</div></div>
 <section class="panel"><div class="eyebrow">SIMULASI TAMADUN</div><h1>Melor</h1><p>Penduduk membina penempatan sendiri. Masa dunia dipercepatkan supaya kampung boleh berkembang menjadi bandar moden.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
 <div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="speed">Kelajuan: 6x</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
@@ -481,6 +481,96 @@ function addBerryBush(x,z){
 }
 [[-20,-5],[-24,4],[22,-12],[28,-7],[-34,-18],[35,20],[5,26]].forEach(p=>addBerryBush(p[0],p[1]));
 
+
+/* BUILD 022: kenderaan bergerak, kelahiran, penuaan dan kematian penduduk. */
+const vehicleFleet=[];
+function makeVehicle(type,color,routeOffset=0){
+ const g=new THREE.Group();town.add(g);
+ const bodyMat=mat(color,.55),glass=mat('#a9d4d5',.25),rubber=mat('#252a29');
+ if(type==='kereta'){
+  box(g,0,.32,0,1.45,.48,2.35,bodyMat);
+  box(g,0,.68,-.12,.98,.48,1.15,glass);
+  for(const x of [-.57,.57])for(const z of [-.78,.78]){
+   const w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.14,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.22,z);g.add(w);
+  }
+ }else{
+  box(g,0,.42,0,.38,.38,1.05,bodyMat);
+  const seat=box(g,0,.66,-.12,.42,.12,.48,rubber);
+  for(const z of [-.48,.48]){const w=new THREE.Mesh(new THREE.TorusGeometry(.25,.07,8,14),rubber);w.rotation.y=Math.PI/2;w.position.set(0,.26,z);g.add(w);}
+  const handle=box(g,0,.8,.36,.7,.06,.06,mat('#444b48'));handle.rotation.z=.12;
+ }
+ const driverHead=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),mat('#a97858'));driverHead.position.set(0,1.05,-.12);g.add(driverHead);
+ g.userData={type,progress:routeOffset,speed:type==='kereta'?.018:.026};vehicleFleet.push(g);return g;
+}
+const vehicleRoute=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(-43,.16,-12),new THREE.Vector3(-25,.16,-10),new THREE.Vector3(-13,.16,-8),
+ new THREE.Vector3(0,.16,-5),new THREE.Vector3(15,.16,-3),new THREE.Vector3(30,.16,-2),new THREE.Vector3(43,.16,3),
+ new THREE.Vector3(30,.16,-2),new THREE.Vector3(15,.16,-3),new THREE.Vector3(0,.16,-5),new THREE.Vector3(-13,.16,-8),new THREE.Vector3(-25,.16,-10)
+],true);
+makeVehicle('kereta','#d5a34d',.03);
+makeVehicle('motosikal','#426f8e',.48);
+makeVehicle('kereta','#a85c4b',.72);
+function updateVehicles(dt){
+ for(const v of vehicleFleet){
+  const d=v.userData;d.progress=(d.progress+d.speed*dt)%1;
+  const p=vehicleRoute.getPointAt(d.progress),t=vehicleRoute.getTangentAt(d.progress);
+  v.position.set(p.x,.02,p.z);v.rotation.y=Math.atan2(t.x,t.z);
+ }
+}
+let populationClock=0,lastBirthYear=0;
+function prepareNewResident(p,age){
+ const d=p.userData;d.role='penduduk';d.node=nearestNode(p.position);d.state='idle';d.pause=1+Math.random()*3;d.goal=null;d.speed=1.15+Math.random()*.35;
+ d.phase=Math.random()*Math.PI*2;d.socialCooldown=0;d.hunger=10+Math.random()*15;d.energy=85;d.socialNeed=20;
+ d.needAction='';d.needTimer=0;d.wood=0;d.food=2;d.resourceTarget=null;d.goalResource='';d.age=age;d.lifeExpectancy=72+Math.random()*18;d.homeStage='';d.insideHouse=null;
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=96;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='rgba(20,35,27,.9)';ctx.beginPath();ctx.roundRect(8,8,240,80,24);ctx.fill();ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f4f4d5';ctx.fillText('',128,48);
+ const tex=new THREE.CanvasTexture(canvas),tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));tag.position.set(0,2.65,0);tag.scale.set(1,.38,1);tag.visible=false;p.add(tag);
+ d.activityTag=tag;d.tagCtx=ctx;d.tagTex=tex;
+}
+function addChild(parentA,parentB){
+ if(residents.length>=30)return;
+ const gender=Math.random()<.5?'lelaki':'wanita';
+ const nameList=gender==='lelaki'?maleNames:femaleNames;
+ let name=nameList[Math.floor(Math.random()*nameList.length)],tries=0;
+ while(residents.some(p=>p.userData.name===name)&&tries++<20)name=nameList[Math.floor(Math.random()*nameList.length)];
+ const x=(parentA.position.x+parentB.position.x)/2+(Math.random()-.5)*1.2;
+ const z=(parentA.position.z+parentB.position.z)/2+(Math.random()-.5)*1.2;
+ const p=makeResident(name,gender,x,z,Math.floor(Math.random()*shirtColors.length),Math.floor(Math.random()*skinTones.length),.55);
+ prepareNewResident(p,0);
+ p.userData.mother=parentA.userData.gender==='wanita'?parentA.userData.name:parentB.userData.name;
+ p.userData.father=parentA.userData.gender==='lelaki'?parentA.userData.name:parentB.userData.name;
+ lastBirthYear=worldYear;
+}
+function updatePopulation(dt){
+ populationClock+=dt;
+ // Usia meningkat mengikut masa simulasi; bayi membesar secara visual.
+ for(let i=residents.length-1;i>=0;i--){
+  const p=residents[i],d=p.userData;
+  if(d.age===undefined){d.age=18+Math.random()*27;d.lifeExpectancy=72+Math.random()*18;}
+  d.age+=dt*.16;
+  const scale=d.age<2?.55:d.age<12?.55+(d.age-2)*.035:d.age<18?.9+(d.age-12)*.016:1;
+  p.scale.setScalar(scale);
+  if(d.age>=d.lifeExpectancy){
+   if(d.insideHouse)d.insideHouse.occupied=false;
+   scene.remove(p);const idx=residents.indexOf(p);if(idx>=0)residents.splice(idx,1);
+   continue;
+  }
+ }
+ // Kelahiran hanya berlaku apabila ada pasangan dewasa, makanan mencukupi dan ruang populasi.
+ if(populationClock>2&&worldYear-lastBirthYear>=18&&residents.length<30){
+  populationClock=0;
+  const adults=residents.filter(p=>p.userData.age>=18&&p.userData.age<48);
+  let pair=null;
+  for(let i=0;i<adults.length&&!pair;i++)for(let j=i+1;j<adults.length;j++){
+   const a=adults[i],b=adults[j];
+   if(a.userData.gender===b.userData.gender)continue;
+   if(Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)<13){pair=[a,b];break;}
+  }
+  const food=residents.reduce((n,p)=>n+(p.userData.food||0),0);
+  if(pair&&food>=Math.min(8,residents.length*.5))addChild(pair[0],pair[1]);
+ }
+}
+
 const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{
  mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(mouse,camera);
  const people=raycaster.intersectObjects(residents,true);
@@ -498,6 +588,6 @@ let showLabels=true;document.getElementById('labels').onclick=e=>{showLabels=!sh
 document.getElementById('panelToggle').onclick=()=>{const p=document.querySelector('.panel');p.style.display=p.style.display==='none'?'block':'none'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const realDt=Math.min(clock.getDelta(),.05),dt=realDt*simulationSpeed,t=clock.elapsedTime;updateResidentAI(dt,t);updateConstruction(dt,t);updateCivilization(dt);controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);const realDt=Math.min(clock.getDelta(),.05),dt=realDt*simulationSpeed,t=clock.elapsedTime;updateResidentAI(dt,t);updateConstruction(dt,t);updateCivilization(dt);updatePopulation(dt);updateVehicles(dt);controls.update();renderer.render(scene,camera)}animate();
 </script>
 </body></html>
