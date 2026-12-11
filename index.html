@@ -23,7 +23,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 <body>
 <div id="scene"></div>
 <div id="top"><div class="brand">EARTHFORGE<small>PADANG RUMPUT · DUNIA KOSONG</small></div><div class="status"><b>BUILD 008</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
-<section class="panel"><div class="eyebrow">DUNIA KOSONG</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Padang rumput kosong dengan penduduk yang bergerak secara autonomi. Tiada objek persekitaran lain.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
+<section class="panel"><div class="eyebrow">DUNIA KOSONG</div><h1>Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Padang rumput kosong. Penduduk memilih kerja dan membina rumah secara berperingkat dengan usaha sendiri.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
 <div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
 <script type="module">
@@ -168,13 +168,63 @@ function updateResidentAI(dt,t){
   p.userData.rightArm.rotation.z=-Math.sin(t*3+p.userData.phase)*.13;
  }
 }
+/* Sistem pembinaan autonomi: penduduk mengumpul bahan secara abstrak dan membina rumah sendiri. */
+const constructionSites=[
+ {x:-13,z:-8,progress:0,workers:[0,2],name:'Rumah pertama'},
+ {x:12,z:9,progress:0,workers:[6,8],name:'Rumah kedua'},
+ {x:0,z:-16,progress:0,workers:[1,3],name:'Rumah ketiga'}
+];
+const constructionMat=mat('#c99a67'),wallMat=mat('#e5d7b9'),roofMat=mat('#8e5747'),foundationMat=mat('#8d8b7b');
+function makeConstructionSite(site){
+ const g=new THREE.Group();g.position.set(site.x,0,site.z);town.add(g);site.group=g;
+ const base=new THREE.Mesh(new THREE.BoxGeometry(3.8,.16,3.1),foundationMat);base.position.y=.08;base.visible=false;g.add(base);site.base=base;
+ const walls=[];
+ for(const [x,y,z,w,h,d] of [[0,0,-1.48,3.5,2.2,.12],[0,0,1.48,3.5,2.2,.12],[-1.69,0,0,.12,2.2,3],[1.69,0,0,.12,2.2,3]]){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y+h/2+.16,z);m.castShadow=true;m.visible=false;g.add(m);walls.push(m);
+ }
+ site.walls=walls;
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(2.55,1.45,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.y=3.25;roof.visible=false;roof.castShadow=true;g.add(roof);site.roof=roof;
+ const frame=new THREE.Group();g.add(frame);site.frame=frame;
+ for(let x of [-1.8,1.8])for(let z of [-1.5,1.5]){const post=new THREE.Mesh(new THREE.BoxGeometry(.09,2.6,.09),constructionMat);post.position.set(x,1.3,z);frame.add(post)}
+ for(let z of [-1.5,1.5]){const beam=new THREE.Mesh(new THREE.BoxGeometry(3.7,.1,.1),constructionMat);beam.position.set(0,2.5,z);frame.add(beam)}
+ frame.visible=false;
+ site.label=label('SEDANG DIBINA',site.x,4.6,site.z);
+}
+constructionSites.forEach(makeConstructionSite);
+let constructionClock=0;
+function updateConstruction(dt,t){
+ constructionClock+=dt;
+ constructionSites.forEach((site,index)=>{
+  const startDelay=index*24+8;
+  if(constructionClock<startDelay)return;
+  site.progress=Math.min(1,site.progress+dt/42);
+  const p=site.progress;
+  site.base.visible=p>.02;
+  site.frame.visible=p>.08&&p<.55;
+  site.walls.forEach(w=>{w.visible=p>.35;w.scale.y=Math.max(.02,Math.min(1,(p-.35)/.3));w.position.y=.16+1.1*w.scale.y});
+  site.roof.visible=p>.78;
+  site.label.visible=p<1;
+  if(p>=1)site.label.visible=false;
+  site.workers.forEach(id=>{
+   const person=residents[id];if(!person)return;
+   const d=person.userData,dx=site.x-person.position.x,dz=site.z-person.position.z,dist=Math.hypot(dx,dz);
+   if(dist>2.6){const step=Math.min(dist-2.1,d.speed*1.15*dt);person.position.x+=dx/dist*step;person.position.z+=dz/dist*step;person.rotation.y=Math.atan2(dx,dz);const stride=Math.sin(t*9+d.phase);d.legs[0].rotation.x=stride*.4;d.legs[1].rotation.x=-stride*.4;}
+   else{person.rotation.y=Math.atan2(site.x-person.position.x,site.z-person.position.z);d.leftArm.rotation.x=Math.sin(t*8+d.phase)*.55;d.rightArm.rotation.x=-Math.sin(t*8+d.phase)*.55;d.legs[0].rotation.x=0;d.legs[1].rotation.x=0;}
+   d.state='building';
+  });
+ });
+ const completed=constructionSites.filter(s=>s.progress>=1).length;
+ const active=constructionSites.filter(s=>s.progress>0&&s.progress<1).length;
+ const box=document.getElementById('detail');
+ if(box&&!box.dataset.userSelected)box.innerHTML='<b>Bandar sedang berkembang</b><br>'+completed+' rumah siap · '+active+' tapak sedang dibina. Penduduk membina secara automatik.';
+}
 /* Tiada objek persekitaran: tiada jalan, pokok, sungai, bangunan atau hiasan. */
-const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(pickables,false);if(hits.length){const g=hits[0].object.userData.parentBuilding;document.getElementById('detail').innerHTML='<b>'+g.userData.name+'</b><br>'+g.userData.desc;}});
+const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(pickables,false);if(hits.length){const g=hits[0].object.userData.parentBuilding;const box=document.getElementById('detail');box.dataset.userSelected='1';box.innerHTML='<b>'+g.userData.name+'</b><br>'+g.userData.desc;}});
 document.getElementById('home').onclick=()=>{camera.position.set(24,27,31);controls.target.set(0,0,0);controls.update()};
 let showLabels=true;document.getElementById('labels').onclick=e=>{showLabels=!showLabels;labelSprites.forEach(s=>s.visible=showLabels);e.target.textContent='Label: '+(showLabels?'ON':'OFF')};
 document.getElementById('panelToggle').onclick=()=>{const p=document.querySelector('.panel');p.style.display=p.style.display==='none'?'block':'none'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;updateResidentAI(dt,t);controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;updateResidentAI(dt,t);updateConstruction(dt,t);controls.update();renderer.render(scene,camera)}animate();
 </script>
 </body></html>
