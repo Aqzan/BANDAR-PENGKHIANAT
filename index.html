@@ -169,11 +169,11 @@ function makeResident(name,gender,x,z,shirtIndex,skinIndex,scale=1){
 /* Autonomi asas: penduduk memilih destinasi, berjalan di rangkaian laluan pekan,
    berehat, dan berhenti berbual apabila terserempak. */
 const navNodes=[
- [-16,-15],[-10,-13],[-3,-14],[5,-13],[16,-16],
- [-16,0],[-10,0],[-5,0],[0,0],[6,0],[12,0],[17,0],
- [-16,15],[-10,14],[-4,14],[4,14],[11,14],[17,15],
- [0,-9],[0,9],[-9,8],[9,8],[-9,-8],[9,-8]
-].map(([x,z])=>new THREE.Vector3(x,.02,z));
+ [75,90],[230,95],[390,90],[520,90],[685,85],[800,85],[975,90],[1130,95],
+ [95,210],[230,175],[405,190],[535,180],[710,175],[825,170],[985,185],[1120,180],
+ [100,320],[250,330],[425,300],[555,350],[720,350],[830,350],[1000,275],[1135,360],
+ [140,500],[275,510],[465,540],[570,520],[730,550],[815,445],[1040,470],[1220,550]
+].map(([x,z])=>new THREE.Vector3(mapX(x),.02,mapZ(z)));
 const residentPlaces=[
  {name:'deretan kedai',node:8},{name:'pasar',node:9},{name:'kawasan sekolah',node:21},
  {name:'jalan kampung',node:13},{name:'simpang pekan',node:6},{name:'kawasan sawah',node:3},
