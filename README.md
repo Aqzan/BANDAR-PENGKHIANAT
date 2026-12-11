@@ -1,23 +1,30 @@
-# BANDAR PENGKHIANAT
+# EARTHFORGE — 3D God Simulator
 
-A small 3D comedy-horror browser game prototype built with Three.js.
+Current milestone: **Build 001 — Earth Foundation**
 
-## Play locally
-Open `index.html` with a local web server (ES modules need HTTP), for example VS Code Live Server.
+## Current implementation
+- Interactive 3D Earth globe (drag to rotate, wheel to zoom).
+- Southeast Asia region selection and transition to a relief-map surface preview.
+- Empty simulation state: no humans, animals, settlements, kingdoms, or civilizations.
+- PC-first browser experience.
 
-## Publish with GitHub Pages
-1. Open **Settings → Pages**.
-2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select **main** and **/(root)**, then Save.
-4. Open the published Pages URL after deployment finishes.
+## Important scope note
+The current Surface View uses the GEBCO_2025 WMS shaded-relief image on a 3D plane. It is **not yet a true elevation-displaced terrain mesh**. The next terrain milestone must ingest elevation values (GeoTIFF/DEM), generate tiled meshes, and implement LOD/streaming. Do not describe Build 001 as completed 3D terrain.
 
-## Controls
-- WASD: move
-- Mouse: look around (click the game to capture pointer)
-- Shift: sprint
-- E: interact
-- Esc: release pointer
-- Touch controls are shown on small screens.
+## Geographic extent
+Initial Southeast Asia preview extent: 90°E–145°E, 15°S–28°N. This is a practical first regional envelope and can be refined later.
 
-## Notes
-This is a first playable prototype. It uses Three.js from jsDelivr, so an internet connection is required. The city geometry and traps are procedurally assembled in the browser.
+## Data and attribution
+- Earth globe texture: Three.js example Earth texture, loaded from the Three.js examples CDN.
+- Relief preview: GEBCO_2025 WMS, layer `gebco_2025`, served by the British Oceanographic Data Centre on behalf of GEBCO.
+- GEBCO grid is public domain; attribution requested: GEBCO Compilation Group. The WMS service has availability and accuracy disclaimers.
+
+## Next milestones
+1. Download and preprocess regional elevation data (Copernicus DEM GLO-30 for land; GEBCO for bathymetry).
+2. Build geographic coordinate transforms and tiled elevation meshes.
+3. Implement quadtree/LOD terrain streaming and seamless globe-to-surface camera transition.
+4. Add terrain materials, rivers, vegetation layers, weather, and time.
+5. Only after the world foundation is stable, implement life and civilization simulation.
+
+## Run
+Open `index.html` through a local static server (for example VS Code Live Server) or GitHub Pages. An internet connection is required for CDN modules and map services.
