@@ -49,9 +49,9 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const root=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#071018');
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,2000);camera.position.set(0,0,5.8);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xb9dcff,0x17232d,1.55));
-const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-4,3,5);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;controls.zoomSpeed=2.6;controls.rotateSpeed=.8;controls.panSpeed=1.15;controls.enablePan=true;controls.screenSpacePanning=true;controls.minDistance=.25;controls.maxDistance=12;controls.minPolarAngle=.12;controls.maxPolarAngle=1.48;
 const globeGroup=new THREE.Group();scene.add(globeGroup);
 const loader=new THREE.TextureLoader();loader.crossOrigin='anonymous';
@@ -83,13 +83,13 @@ function tileImage(x,y,zoom=10){
 }
 function elevationFromRGB(r,g,b){return (r*256+g+b/256)-32768;}
 function terrainColor(e){
- if(e<5)return [0.16,0.35,0.29];
- if(e<100)return [0.30,0.48,0.28];
- if(e<500)return [0.23,0.39,0.22];
- if(e<1200)return [0.40,0.39,0.28];
- if(e<2200)return [0.48,0.46,0.39];
- if(e<3500)return [0.61,0.60,0.55];
- return [0.82,0.83,0.79];
+ if(e<5)return [0.30,0.56,0.68];
+ if(e<100)return [0.43,0.67,0.35];
+ if(e<500)return [0.35,0.61,0.30];
+ if(e<1200)return [0.49,0.65,0.37];
+ if(e<2200)return [0.61,0.65,0.47];
+ if(e<3500)return [0.70,0.70,0.60];
+ return [0.83,0.82,0.72];
 }
 async function makeSurface(place){
  const width=TILE_COLS*TILE_PIXELS,height=TILE_ROWS*TILE_PIXELS,zoom=place.zoom||10,center=tileFor(place.lat,place.lon,zoom);
