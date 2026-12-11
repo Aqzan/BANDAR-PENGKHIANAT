@@ -20,7 +20,7 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,clock,player,vel=0,yaw=0,pitch=0,health=100,started=false,dead=false,elapsed=0,trapTimer=4,toastTimer=0,checkpoint=0,keys={},touch={},traps=[],world=[];
+let scene,camera,renderer,clock,player,playerBody,armPivots=[],legPivots=[],vel=0,yaw=0,pitch=0,health=100,started=false,dead=false,elapsed=0,trapTimer=4,toastTimer=0,checkpoint=0,keys={},touch={},traps=[],world=[];
 const cityEnd=185, colliders=[];
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:mat('#242b35'),side:mat('#68717b'),white:mat('#d6d7ce'),yellow:mat('#ffc34f'),glass:mat('#253e4d',.25,.4),building:[mat('#53616c'),mat('#7c655c'),mat('#687b79'),mat('#8b8068')],dark:mat('#101820'),red:mat('#d94c43'),green:mat('#48c27c'),blue:mat('#426d9c'),metal:mat('#606d78',.4,.7),skin:mat('#e8ac75')};
@@ -53,7 +53,18 @@ function makeCity(){
  for(let z=-10;z>-cityEnd;z-=18)for(let side of [-1,1]){let x=side*16.5;box(1.1,1.4,1.1,M.green,x,.7,z);box(2,.18,.7,M.metal,x+side*1.7,.9,z)}
  // player rig
  player=new THREE.Group();player.position.set(0,0,9);scene.add(player);
- let body= new THREE.Group();body.position.y=0;player.add(body);cylinder(.38,.4,1.05,M.blue,0,1.15,0,body);let head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),M.skin);head.position.y=1.92;head.castShadow=true;body.add(head);box(.55,.12,.4,M.dark,0,2.15,-.03,body);for(let s of [-1,1]){cylinder(.12,.13,.75,M.dark,s*.22,.38,0,body);cylinder(.09,.1,.65,M.skin,s*.48,1.2,0,body)}
+ // Watak low-poly dengan sendi berasingan supaya tangan dan kaki berayun ketika bergerak.
+ playerBody=new THREE.Group();player.add(playerBody);armPivots=[];legPivots=[];
+ cylinder(.39,.43,1.05,M.blue,0,1.28,0,playerBody);
+ let neck=cylinder(.13,.13,.2,M.skin,0,1.86,0,playerBody);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),M.skin);head.position.set(0,2.12,0);head.castShadow=true;playerBody.add(head);
+ let hair=new THREE.Mesh(new THREE.SphereGeometry(.32,12,8),M.dark);hair.scale.set(1,.48,1);hair.position.set(0,2.32,.015);playerBody.add(hair);
+ // Muka ringkas menghadap arah hadapan (-Z).
+ for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),M.dark);eye.position.set(s*.105,2.15,-.285);playerBody.add(eye)}
+ // Lengan: pivot di bahu, ayun ke depan/belakang.
+ for(let s of [-1,1]){let pivot=new THREE.Group();pivot.position.set(s*.48,1.65,0);playerBody.add(pivot);cylinder(.13,.11,.72,M.blue,0,-.34,0,pivot);let hand=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),M.skin);hand.position.set(0,-.72,-.015);pivot.add(hand);armPivots.push(pivot)}
+ // Kaki dan kasut: pivot di pinggul, ayun bertentangan.
+ for(let s of [-1,1]){let pivot=new THREE.Group();pivot.position.set(s*.22,.82,0);playerBody.add(pivot);cylinder(.16,.14,.78,M.dark,0,-.39,0,pivot);box(.31,.17,.43,M.dark,0,-.77,-.10,pivot);legPivots.push(pivot)}
  camera.position.set(0,3.1,13);camera.lookAt(0,1.5,4);
  // traps are visible street objects; trigger on proximity
  createTraps();
@@ -84,7 +95,7 @@ function randomEvent(){let options=[
  ()=>{show('GPS: BELok KIRI. REALITI: KANAN.');camera.rotation.z=.16;setTimeout(()=>camera.rotation.z=0,500)}
 ];options[Math.floor(Math.random()*options.length)]();trapTimer=5+Math.random()*7}
 function update(dt){
- if(!started||dead)return;elapsed+=dt;let forward=(keys.KeyW||touch.forward?1:0)-(keys.KeyS?1:0),side=(keys.KeyD||touch.right?1:0)-(keys.KeyA||touch.left?1:0);let running=keys.ShiftLeft||touch.run;let speed=running?13:8;let dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));let right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.length()>1)move.normalize();player.position.addScaledVector(move,speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-10.5,10.5);player.position.z=Math.min(12,player.position.z);player.position.z=Math.max(-cityEnd-6,player.position.z);
+ if(!started||dead)return;elapsed+=dt;let forward=(keys.KeyW||touch.forward?1:0)-(keys.KeyS?1:0),side=(keys.KeyD||touch.right?1:0)-(keys.KeyA||touch.left?1:0);let running=keys.ShiftLeft||touch.run;let speed=running?13:8;let dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));let right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.length()>1)move.normalize();let moving=move.lengthSq()>.001;if(moving)move.normalize();player.position.addScaledVector(move,speed*dt);let gait=moving?Math.sin(elapsed*(running?13:9)):0;let swing=moving?gait*.62:0;legPivots.forEach((p,i)=>p.rotation.x=(i===0?1:-1)*swing);armPivots.forEach((p,i)=>p.rotation.x=(i===0?-1:1)*swing*.82);playerBody.position.y=moving?Math.abs(Math.sin(elapsed*(running?26:18)))*.055:0;playerBody.rotation.z=THREE.MathUtils.damp(playerBody.rotation.z,moving?side*.08:0,7,dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-10.5,10.5);player.position.z=Math.min(12,player.position.z);player.position.z=Math.max(-cityEnd-6,player.position.z);
  camera.position.set(player.position.x+Math.sin(yaw)*5.8,player.position.y+3.1,player.position.z+Math.cos(yaw)*5.8);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  // collision with traffic props / vehicles
  for(let c of world){if(c.userData.moving){let target=c.userData.target;let v=new THREE.Vector3(target.x-c.position.x,0,target.z-c.position.z);if(v.length()>.8){v.normalize();c.position.addScaledVector(v,dt*11);if(Math.abs(c.position.x-player.position.x)<2.3&&Math.abs(c.position.z-player.position.z)<2.7)damage(35,'KERETA ITU TAK ADA INSURANS UNTUK KAU!')}else{c.userData.moving=false;c.position.copy(c.userData.home)}}}
