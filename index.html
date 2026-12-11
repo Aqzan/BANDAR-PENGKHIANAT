@@ -52,7 +52,7 @@ const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,2000);came
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xb9dcff,0x17232d,1.55));
 const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;controls.zoomSpeed=2.6;controls.rotateSpeed=.8;controls.panSpeed=1.15;controls.enablePan=true;controls.screenSpacePanning=true;controls.minDistance=.25;controls.maxDistance=12;controls.minPolarAngle=.12;controls.maxPolarAngle=1.48;
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;controls.zoomSpeed=3.2;controls.rotateSpeed=.8;controls.panSpeed=1.15;controls.enablePan=true;controls.screenSpacePanning=true;controls.minDistance=.25;controls.maxDistance=12;controls.minPolarAngle=.12;controls.maxPolarAngle=1.48;
 const globeGroup=new THREE.Group();scene.add(globeGroup);
 const loader=new THREE.TextureLoader();loader.crossOrigin='anonymous';
 const earthTexture=loader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg',()=>{},undefined,()=>notify('Tekstur Bumi tidak dapat dimuat. Globe asas masih tersedia.'));
@@ -71,7 +71,7 @@ function setText(which){const picker=document.querySelector('#countryPicker');do
 
 // Terrarium DEM tiles: zoom 4, 3 columns x 4 rows. Regional envelope is approximately
 // selected 3 × 3 local tile area. Each tile is downsampled to 128 × 128 samples for browser performance.
-const TILE_COLS=3,TILE_ROWS=3,TILE_PIXELS=128,LOCAL_MAP_SIZE=5.5;
+const TILE_COLS=3,TILE_ROWS=3,TILE_PIXELS=128,IMAGE_TILE_PIXELS=256,LOCAL_MAP_SIZE=5.5;
 function tileFor(lat,lon,zoom){const n=2**zoom,latRad=THREE.MathUtils.degToRad(lat),xf=(lon+180)/360*n,yf=(1-Math.asinh(Math.tan(latRad))/Math.PI)/2*n;return {x:Math.floor(xf),y:Math.floor(yf),fx:xf-Math.floor(xf),fy:yf-Math.floor(yf)};}
 function tileImage(x,y,zoom=10){
  return new Promise((resolve,reject)=>{
@@ -79,6 +79,14 @@ function tileImage(x,y,zoom=10){
   img.onload=()=>resolve({x,y,img});
   img.onerror=()=>reject(new Error('Tile elevation gagal dimuat: '+x+'/'+y));
   img.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+zoom+'/'+x+'/'+y+'.png';
+ });
+}
+function satelliteTileImage(x,y,zoom=9){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.crossOrigin='anonymous';
+  img.onload=()=>resolve({x,y,img});
+  img.onerror=()=>reject(new Error('Imej satelit gagal dimuatkan: '+x+'/'+y));
+  img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+zoom+'/'+y+'/'+x;
  });
 }
 function elevationFromRGB(r,g,b){return (r*256+g+b/256)-32768;}
@@ -92,18 +100,23 @@ function terrainColor(e){
  return [0.83,0.82,0.72];
 }
 async function makeSurface(place){
- const width=TILE_COLS*TILE_PIXELS,height=TILE_ROWS*TILE_PIXELS,zoom=place.zoom||10,center=tileFor(place.lat,place.lon,zoom);
+ const width=TILE_COLS*TILE_PIXELS,height=TILE_ROWS*TILE_PIXELS,zoom=place.zoom||9,center=tileFor(place.lat,place.lon,zoom);
  const originX=center.x-1,originY=center.y-1,centerPixelX=TILE_PIXELS+center.fx*TILE_PIXELS,centerPixelY=TILE_PIXELS+center.fy*TILE_PIXELS;
  surface=new THREE.Group();scene.add(surface);
  const ocean=new THREE.Mesh(new THREE.PlaneGeometry(LOCAL_MAP_SIZE,LOCAL_MAP_SIZE),new THREE.MeshStandardMaterial({color:0x17445b,roughness:.5,metalness:0}));ocean.rotation.x=-Math.PI/2;ocean.position.y=-.012;surface.add(ocean);
  const status=document.querySelector('#description');status.textContent='Memuatkan terrain setempat sekitar '+place.name+'.';document.querySelector('#modeLabel').textContent='MEMUATKAN KAWASAN';
  try{
-  const tiles=await Promise.all(Array.from({length:TILE_COLS*TILE_ROWS},(_,i)=>tileImage(originX+i%TILE_COLS,originY+Math.floor(i/TILE_COLS),zoom)));
+  const coords=Array.from({length:TILE_COLS*TILE_ROWS},(_,i)=>({x:originX+i%TILE_COLS,y:originY+Math.floor(i/TILE_COLS)}));
+  const [tiles,images]=await Promise.all([Promise.all(coords.map(t=>tileImage(t.x,t.y,zoom))),Promise.all(coords.map(t=>satelliteTileImage(t.x,t.y,zoom)))]);
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   for(const t of tiles)ctx.drawImage(t.img,(t.x-originX)*TILE_PIXELS,(t.y-originY)*TILE_PIXELS,TILE_PIXELS,TILE_PIXELS);
   const pixels=ctx.getImageData(0,0,width,height).data;
-  const positions=new Float32Array(width*height*3),colors=new Float32Array(width*height*3);
+  const imageCanvas=document.createElement('canvas');imageCanvas.width=TILE_COLS*IMAGE_TILE_PIXELS;imageCanvas.height=TILE_ROWS*IMAGE_TILE_PIXELS;
+  const imageCtx=imageCanvas.getContext('2d');
+  for(const t of images)imageCtx.drawImage(t.img,(t.x-originX)*IMAGE_TILE_PIXELS,(t.y-originY)*IMAGE_TILE_PIXELS,IMAGE_TILE_PIXELS,IMAGE_TILE_PIXELS);
+  const satelliteTexture=new THREE.CanvasTexture(imageCanvas);satelliteTexture.colorSpace=THREE.SRGBColorSpace;satelliteTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const positions=new Float32Array(width*height*3),colors=new Float32Array(width*height*3),uvs=new Float32Array(width*height*2);
   const indices=new Uint32Array((width-1)*(height-1)*6);
   for(let y=0;y<height;y++){
    for(let x=0;x<width;x++){
@@ -112,7 +125,7 @@ async function makeSurface(place){
     positions[p*3]=((x-centerPixelX)/(width-1))*LOCAL_MAP_SIZE;
     positions[p*3+1]=Math.min(elev,4500)*.000075;
     positions[p*3+2]=((centerPixelY-y)/(height-1))*LOCAL_MAP_SIZE;
-    const c=terrainColor(elev);colors[p*3]=c[0];colors[p*3+1]=c[1];colors[p*3+2]=c[2];
+    const c=terrainColor(elev);colors[p*3]=c[0];colors[p*3+1]=c[1];colors[p*3+2]=c[2];uvs[p*2]=x/(width-1);uvs[p*2+1]=1-y/(height-1);
    }
   }
   let k=0;
@@ -123,27 +136,27 @@ async function makeSurface(place){
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
-  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
   geo.setIndex(new THREE.BufferAttribute(indices,1));geo.computeVertexNormals();geo.computeBoundingSphere();
-  const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0}));
+  const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:satelliteTexture,roughness:1,metalness:0}));
   terrain.position.y=0;terrain.castShadow=true;terrain.receiveShadow=true;surface.add(terrain);terrainMesh=terrain;terrainBase=positions.slice();loadWorldSave(place);
   const edges=new THREE.EdgesGeometry(new THREE.PlaneGeometry(LOCAL_MAP_SIZE,LOCAL_MAP_SIZE));
   const border=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x9ce4c4,transparent:true,opacity:.22}));
   border.rotation.x=-Math.PI/2;border.position.y=.006;surface.add(border);
-  status.textContent='Kawasan udara sekitar '+place.name+' dimuatkan. Zum masuk untuk melihat lebih dekat dan seret tetikus untuk menggerakkan kamera. Ini ialah kawasan permulaan setempat, bukan keseluruhan negara.';
+  status.textContent='Paparan imej satelit sebenar dan bentuk muka bumi sekitar '+place.name+' telah dimuatkan. Zum dan gerakkan kamera untuk meneroka kawasan.';
   document.querySelector('#modeLabel').textContent='SURFACE VIEW · 3D';
-  notify('Kawasan '+place.name+' dimuatkan · terrain setempat.');
+  notify('Imej satelit dan terrain '+place.name+' dimuatkan.');
  }catch(err){
-  status.textContent='Data elevasi tidak dapat dimuatkan. Semak sambungan internet atau sekatan CORS pada sumber jubin. Terrain belum tersedia.';
+  status.textContent='Data terrain atau imej satelit tidak dapat dimuatkan. Semak sambungan internet atau sekatan sumber peta.';
   document.querySelector('#modeLabel').textContent='TERRAIN ERROR';
   notify(err.message+' — cuba muat semula.');
   console.error(err);
  }
 }
-const countries=[{name:'Malaysia · Kelantan',country:'Malaysia',lat:5.3,lon:102.0},{name:'Thailand',country:'Thailand',lat:15.2,lon:101},{name:'Indonesia',country:'Indonesia',lat:-2.2,lon:118.5},{name:'Singapura',country:'Singapura',lat:1.35,lon:103.8},{name:'Brunei',country:'Brunei',lat:4.6,lon:114.7},{name:'Filipina',country:'Filipina',lat:12.5,lon:122},{name:'Vietnam',country:'Vietnam',lat:16.2,lon:107.5},{name:'Laos',country:'Laos',lat:19.5,lon:103.5},{name:'Kemboja',country:'Kemboja',lat:12.6,lon:104.9},{name:'Myanmar',country:'Myanmar',lat:19,lon:96.5},{name:'Timor-Leste',country:'Timor-Leste',lat:-8.8,lon:126}];
+const countries=[{name:'Kelantan, Malaysia',country:'Malaysia',lat:6.125,lon:102.24,zoom:9},{name:'Thailand',country:'Thailand',lat:15.2,lon:101},{name:'Indonesia',country:'Indonesia',lat:-2.2,lon:118.5},{name:'Singapura',country:'Singapura',lat:1.35,lon:103.8},{name:'Brunei',country:'Brunei',lat:4.6,lon:114.7},{name:'Filipina',country:'Filipina',lat:12.5,lon:122},{name:'Vietnam',country:'Vietnam',lat:16.2,lon:107.5},{name:'Laos',country:'Laos',lat:19.5,lon:103.5},{name:'Kemboja',country:'Kemboja',lat:12.6,lon:104.9},{name:'Myanmar',country:'Myanmar',lat:19,lon:96.5},{name:'Timor-Leste',country:'Timor-Leste',lat:-8.8,lon:126}];
 const grid=document.querySelector('#countryGrid');
 function showCountryPicker(){mode='select';globeGroup.visible=true;setText('select');grid.innerHTML='';const all=document.createElement('button');all.className='wide primary';all.textContent='SELURUH ASIA TENGGARA';all.addEventListener('click',()=>startGame({name:'Asia Tenggara',lat:7,lon:118,zoom:4}));grid.appendChild(all);countries.forEach(c=>{const b=document.createElement('button');b.textContent=c.name;b.addEventListener('click',()=>startGame(c));grid.appendChild(b);});}
-function startGame(place){selectedCountry=place.country||place.name;mode='surface';globeGroup.visible=false;setText('surface');if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});surface=null;terrainMesh=null;terrainBase=null;}const zoom=place.zoom||10;const center=tileFor(place.lat,place.lon,zoom);const px=(center.fx-.5)*LOCAL_MAP_SIZE, pz=(.5-center.fy)*LOCAL_MAP_SIZE;controls.target.set(0,0,0);controls.minDistance=.22;controls.maxDistance=6.5;controls.minPolarAngle=.12;controls.maxPolarAngle=1.48;camera.position.set(0,3.4,0.85);camera.lookAt(0,0,0);controls.zoomSpeed=2.6;controls.update();makeSurface(place);notify('Terbang ke ruang udara '+selectedCountry+'.');}
+function startGame(place){selectedCountry=place.country||place.name;mode='surface';globeGroup.visible=false;setText('surface');if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});surface=null;terrainMesh=null;terrainBase=null;}const zoom=place.zoom||9;const center=tileFor(place.lat,place.lon,zoom);const px=(center.fx-.5)*LOCAL_MAP_SIZE, pz=(.5-center.fy)*LOCAL_MAP_SIZE;controls.target.set(0,0,0);controls.minDistance=.12;controls.maxDistance=7.5;controls.minPolarAngle=.12;controls.maxPolarAngle=1.48;camera.position.set(0,4.1,0.18);camera.lookAt(0,0,0);controls.zoomSpeed=2.6;controls.update();makeSurface(place);notify('Terbang ke ruang udara '+selectedCountry+'.');}
 function backGlobe(){if(surface){scene.remove(surface);surface.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});surface=null;terrainMesh=null;terrainBase=null;}mode='globe';selectedCountry=null;globeGroup.visible=true;camera.position.set(0,0,5.8);controls.target.set(0,0,0);controls.minDistance=1.8;controls.maxDistance=12;controls.maxPolarAngle=Math.PI;setText('globe');}
 document.querySelector('#enterRegion').addEventListener('click',showCountryPicker);document.querySelector('#back').addEventListener('click',backGlobe);
 
