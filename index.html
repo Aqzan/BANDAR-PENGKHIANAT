@@ -23,7 +23,7 @@ button{font:inherit;cursor:pointer;border:1px solid #ffffff28;border-radius:10px
 <body>
 <div id="scene"></div>
 <div id="top"><div class="brand">EARTHFORGE<small>PEKAN MELOR · KELANTAN</small></div><div class="status"><b>BUILD 008</b><br>WORLD: MELOR, MALAYSIA<br>MODE: EMPTY TOWN</div></div>
-<section class="panel"><div class="eyebrow">DUNIA PERTAMA</div><h1>Pekan Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Bangunan dan kawasan telah disusun sebagai asas dunia. Tiada manusia atau haiwan di sini.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
+<section class="panel"><div class="eyebrow">DUNIA PERTAMA</div><h1>Pekan Melor</h1><p>Bandar kecil Kelantan dalam gaya 3D sandbox. Bangunan, kawasan pekan dan penduduk tempatan menghidupkan suasana. Tiada haiwan buat masa ini.</p><div id="detail"><b>Terokai Melor</b><br>Klik mana-mana bangunan untuk melihat namanya. Seret untuk pusing kamera, skrol untuk zum.</div></section>
 <div class="controls"><button id="home" class="primary">Kembali ke pandangan asal</button><button id="labels">Label: ON</button><button id="panelToggle">Sorok panel</button></div>
 <div id="hint">SERET: PUSING KAMERA · SKROL: ZOOM · KLIK: PILIH BANGUNAN</div>
 <script type="module">
@@ -97,13 +97,50 @@ field(-29,-15,13,15);field(28,17,14,13);field(28,-17,13,12);field(-28,17,12,12);
 for(let i=0;i<110;i++){const x=((i*37)%97-48)*.88,z=((i*61)%89-44)*.82;if(Math.abs(x)<19&&Math.abs(z)<19)continue;if(Math.abs(x)>45||Math.abs(z)>43)continue;tree(x,z,.7+(i%4)*.12)}
 /* Drainage/irrigation channels along the paddy edges. */
 const drain=new THREE.Mesh(new THREE.BoxGeometry(1.0,.04,35),water);drain.position.set(-21,.02,0);town.add(drain);const drain2=new THREE.Mesh(new THREE.BoxGeometry(1.0,.04,34),water);drain2.position.set(21,.02,0);town.add(drain2);
-/* Street lamps and simple roadside details, deliberately no people or vehicles. */
+/* Penduduk Melor: watak 3D ringkas dengan pakaian harian tempatan. */
+const residents=[];
+const skinTones=['#9a674c','#b77e5b','#d09a72','#80543f'];
+const shirtColors=['#477b65','#b65e4d','#557ca0','#d2a64e','#806b9b','#e0d6bd'];
+const trouserColors=['#394c46','#4c5665','#665447','#344d60'];
+function makeResident(name,gender,x,z,shirtIndex,skinIndex,scale=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);town.add(g);
+ const skin=mat(skinTones[skinIndex%skinTones.length]),shirt=mat(shirtColors[shirtIndex%shirtColors.length]),pants=mat(trouserColors[(shirtIndex+1)%trouserColors.length]),shoe=mat('#403d38'),hair=mat('#29231f');
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.23,.42,4,8),shirt);torso.position.y=1.02;torso.castShadow=true;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),skin);head.position.y=1.55;head.castShadow=true;g.add(head);
+ const leftArm=new THREE.Group(),rightArm=new THREE.Group();leftArm.position.set(-.27,1.18,0);rightArm.position.set(.27,1.18,0);g.add(leftArm,rightArm);
+ for(const arm of [leftArm,rightArm]){const a=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.32,3,7),shirt);a.position.y=-.19;a.rotation.z=arm===leftArm?-.12:.12;a.castShadow=true;arm.add(a);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,8,8),skin);hand.position.y=-.39;arm.add(hand)}
+ const legs=[];
+ for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.115,.78,0);g.add(leg);const l=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.36,3,7),pants);l.position.y=-.22;l.castShadow=true;leg.add(l);const foot=new THREE.Mesh(new THREE.BoxGeometry(.15,.09,.25),shoe);foot.position.set(0,-.46,.055);leg.add(foot);legs.push(leg)}
+ if(gender==='wanita'){
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.19,.29,.55,10),mat(shirtColors[(shirtIndex+2)%shirtColors.length]));skirt.position.y=.62;skirt.castShadow=true;g.add(skirt);
+  const scarfMat=mat(['#d9c9a6','#547b70','#9b6d81','#e2ddd1'][shirtIndex%4]);
+  const scarf=new THREE.Mesh(new THREE.SphereGeometry(.205,12,10),scarfMat);scarf.scale.set(1.02,1.12,.9);scarf.position.set(0,1.58,-.035);scarf.castShadow=true;g.add(scarf);
+  const drape=new THREE.Mesh(new THREE.ConeGeometry(.22,.43,8),scarfMat);drape.position.set(0,1.32,-.015);drape.rotation.x=Math.PI;g.add(drape);
+ }else{
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8,0,Math.PI*2,0,Math.PI/2),hair);cap.position.y=1.68;g.add(cap);
+ }
+ g.userData={name,gender,legs,leftArm,rightArm,phase:Math.random()*Math.PI*2};residents.push(g);return g;
+}
+[
+ ['Penduduk lelaki','lelaki',-2.2,-2.1,0,0,1],
+ ['Penduduk wanita','wanita',-1.1,-2.5,2,2,1],
+ ['Peniaga lelaki','lelaki',3.8,-1.1,1,1,1.03],
+ ['Penduduk wanita','wanita',5.1,-1.2,4,1,.98],
+ ['Pelajar lelaki','lelaki',10.3,5.8,2,0,.94],
+ ['Pelajar wanita','wanita',11.4,5.7,3,2,.94],
+ ['Penduduk lelaki','lelaki',-9.2,7.5,5,3,1],
+ ['Penduduk wanita','wanita',-10.1,7.1,0,1,1],
+ ['Penduduk lelaki','lelaki',1.8,7.5,3,2,1],
+ ['Penduduk wanita','wanita',2.8,7.8,1,0,1]
+].forEach(a=>makeResident(...a));
+/* Street lamps and simple roadside details. */
 for(let z=-15;z<=15;z+=5){for(const x of [-2.2,2.2]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,2.4,6),mat('#626d60'));pole.position.set(x,1.2,z);town.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.07),mat('#626d60'));arm.position.set(x+.2,2.28,z);town.add(arm);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),mat('#f7e6a7'));lamp.position.set(x+.42,2.25,z);town.add(lamp)}}
 const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(pickables,false);if(hits.length){const g=hits[0].object.userData.parentBuilding;document.getElementById('detail').innerHTML='<b>'+g.userData.name+'</b><br>'+g.userData.desc;}});
 document.getElementById('home').onclick=()=>{camera.position.set(24,27,31);controls.target.set(0,0,0);controls.update()};
 let showLabels=true;document.getElementById('labels').onclick=e=>{showLabels=!showLabels;labelSprites.forEach(s=>s.visible=showLabels);e.target.textContent='Label: '+(showLabels?'ON':'OFF')};
 document.getElementById('panelToggle').onclick=()=>{const p=document.querySelector('.panel');p.style.display=p.style.display==='none'?'block':'none'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();for(const p of residents){const d=p.userData;d.legs[0].rotation.x=Math.sin(t*1.7+d.phase)*.045;d.legs[1].rotation.x=-Math.sin(t*1.7+d.phase)*.045;d.leftArm.rotation.x=Math.sin(t*1.7+d.phase)*.035;d.rightArm.rotation.x=-Math.sin(t*1.7+d.phase)*.035;p.position.y=Math.abs(Math.sin(t*1.7+d.phase))*.012;}controls.update();renderer.render(scene,camera)}animate();
 </script>
 </body></html>
